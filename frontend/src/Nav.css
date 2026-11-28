@@ -1,0 +1,46 @@
+#nav-container {
+  background-color: #575C75;
+  height:5vh;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color:white;
+  padding:0.5vw;
+
+}
+#pg-title {
+  font-weight: bolder;
+  font-size:x-large;
+  padding:0.5vw;
+
+}
+
+#nav-tabs {
+  display: flex;
+
+}
+
+#explore-tab,#wishlist-tab, #user-tab {
+  width:8vw;
+  height:100%;
+  padding:0.5vw;
+}
+
+#explore-tab:hover{
+  cursor: pointer;
+  border-bottom: 2px solid #C5CFFF;
+  /* padding:0.7vw; */
+
+}
+#wishlist-tab:hover{
+  cursor: pointer;
+  border-bottom: 2px solid #C5CFFF;
+  /* padding:0.7vw; */
+
+}
+#user-tab:hover {
+  cursor: pointer;
+  border-bottom: 2px solid #C5CFFF;
+  /* padding:0.7vw; */
+
+}
