@@ -1,0 +1,48 @@
+#auth-box {
+  display:flex;
+  justify-content: center;
+  margin-top:15vh;
+}
+h2 {
+  color:#303633;
+  font-weight: bold;
+  font-size: x-large;
+}
+
+#sign-up {
+  display:flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  background-color: #9C7A97;
+  color:#303633;
+  width:45vw;
+  height:50vh;
+  border-radius: 5%;
+}
+
+input {
+  background-color: white;
+  color:#303633;
+  border: none;
+  border-radius: 3px;
+}
+a {
+  font-size: 10px;
+}
+label {
+  font-size: medium;
+}
+
+button {
+  background-color: #575C75;
+  width:8vw;
+  height:6vh;
+  border:none;
+  outline:none;
+  border-radius: 10%;
+}
+
+a:hover, button:hover {
+  cursor: pointer;
+}
