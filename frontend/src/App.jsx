@@ -1,18 +1,28 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import Nav from './Nav.jsx'
-import Auth from './Auth.jsx'
-import './App.css'
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Navbar from "./Navbar";
+import "./App.css";
+import Profile from "./Profile";
 
 function App() {
   return (
-    <div id='app-container'>
-      <Nav />
-      <Auth />
-    </div>
-  )
+    <BrowserRouter>
+      <Navbar />
+
+      <main className="page-container">
+        <Routes>
+          <Route path="/" element={<Navigate to="/explore" />} />
+
+          <Route path="/explore" element={<h1>Explore</h1>} />
+
+          <Route path="/wishlist" element={<h1>Wishlist</h1>} />
+
+          <Route path="/profile" element={<Profile />} />
+
+          <Route path="/swipe" element={<h1>Swipe</h1>} />
+        </Routes>
+      </main>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

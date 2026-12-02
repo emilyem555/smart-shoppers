@@ -1,0 +1,234 @@
+
+.profile-page {
+  padding: 20px;
+  text-align: center;
+  background-color: white;
+  color: black;
+}
+
+.profile-page h1 {
+  font-size: 32px;
+  color: black;
+  margin: 15px 0px 30px;
+}
+
+.profile-card {
+  background-color: #c9b9c8;
+  width: 600px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 30px;
+  border-radius: 20px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.profile-avatar {
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  background-color: #575b73;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 30px;
+}
+
+.profile-info {
+  flex: 1;
+}
+
+.profile-info p {
+  color: #666666;
+  font-size: 14px;
+}
+
+.profile-card h2 {
+  color: black;
+  font-size: 22px;
+  font-weight: bold;
+  margin: 10px 0px;
+}
+
+.profile-card h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.edit-button {
+  background-color: #f4f4f4;
+  color: #666666;
+  border: none;
+  border-radius: 5px;
+  padding: 8px 25px;
+  cursor: pointer;
+}
+
+.profile-card hr {
+  border: none;
+  border-top: 1px solid #aaaaaa;
+  margin: 20px 0px;
+}
+
+.profile-section {
+  margin-top: 25px;
+}
+
+.profile-card input,
+.profile-card select {
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 5px;
+  background-color: #f4f4f4;
+  color: black;
+  font-size: 16px;
+}
+
+.purchase-limit {
+  display: flex;
+  gap: 20px;
+}
+
+.purchase-limit input,
+.purchase-limit select {
+  width: 50%;
+}
+
+.interests-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.interests-header span {
+  font-size: 14px;
+}
+
+.interests-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.interest {
+  background-color: #f4f4f4;
+  color: black;
+  border: none;
+  border-radius: 20px;
+  padding: 8px 15px;
+  font-size: 14px;
+}
+
+.interest.selected {
+  background-color: #575b73;
+  color: white;
+}
+
+.logout-button {
+  display: block;
+  background-color: #575b73;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 50px;
+  font-size: 18px;
+  margin: 40px auto 10px;
+  cursor: pointer;
+}
+
+
+.profile-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 40px;
+}
+
+.save-button,
+.cancel-button {
+  background-color: #575b73;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 25px;
+  font-size: 16px;
+}
+
+.cancel-button {
+  background-color: #f4f4f4;
+  color: #575b73;
+}
+
+.profile-card input[readonly] {
+  cursor: default;
+}
+
+.profile-card .interest {
+  cursor: pointer;
+}
+
+.profile-card button:hover {
+  opacity: 0.9;
+}
+
+
+.logout-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.3);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+
+.logout-modal {
+  background-color: #ece6ed;
+  padding: 35px;
+  width: 350px;
+  max-width: 90%;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.logout-modal .profile-avatar {
+  margin: 0 auto 20px;
+}
+
+.logout-modal h2 {
+  color: black;
+  font-size: 24px;
+  margin-bottom: 15px;
+}
+
+.logout-modal p {
+  font-size: 15px;
+  color: #555555;
+  margin-bottom: 25px;
+}
+
+.logout-actions {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.logout-actions button {
+  background-color: #575b73;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 25px;
+}
