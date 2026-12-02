@@ -1,0 +1,64 @@
+/* css slides referenced */
+/* overflow-x: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-x */
+/* child combinator: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Child_combinator */
+
+.wishlist {
+  max-width: 1088px;
+  margin: 0 auto;
+  padding: 78px 24px 48px;
+}
+
+.wishlist h2 {
+  margin-top: 48px;
+  margin-bottom: 12px;
+  font-size: 24px;
+  color: var(--color-heading);
+}
+
+.toggle {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--color-purple);
+  border-radius: 24px;
+  background-color: var(--color-white);
+}
+
+.toggle button {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 15px;
+  font-family: inherit;
+  font-size: 20px;
+  color: var(--color-dark);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.toggle .selected {
+  font-weight: bold;
+  color: var(--color-off-white);
+  background-color: var(--color-dark);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 30px;
+  overflow-x: hidden;
+}
+
+/* only direct p's, not the ones in the card */
+.main > p {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 20px;
+  color: var(--color-hint);
+}
+
+.actions {
+  display: flex;
+  gap: 17px;
+  margin-top: 38px;
+}
