@@ -1,0 +1,37 @@
+/* Figma colors following theme */
+/* Used MDN documentation: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties
+and "03_css_26" lecture slides */
+:root {
+  /* Base */
+  --color-navbar: #575C75;
+  --color-navbar-active: #C5CFFF;
+  --color-dark: #303633;
+  --color-white: #FFFFFF;
+  --color-off-white: #FBFBFB;
+  --color-purple: #9C7A97;
+  --color-mint: #8BE8CB;
+
+  /* Card */
+  --color-card-bg: rgba(156, 122, 151, 0.15);
+  --color-card-border: rgba(126, 162, 170, 0.5);
+
+  /* Status badges */
+  --color-badge-good-bg: rgba(139, 232, 203, 0.3);
+  --color-badge-good-border: #7EA2AA;
+  --color-badge-bad-bg: rgba(87, 92, 117, 0.3);
+  --color-badge-bad-border: #575C75;
+
+  /* Text */
+  --color-heading: #000000;
+  --color-hint: #575C75;
+
+  --body-font: 'Inter', sans-serif;
+}
+
+/* adapted from lecture slide's body rule, using the variables above */
+body {
+  margin: 0;
+  font-family: var(--body-font);
+  color: var(--color-dark);
+  background: var(--color-white);
+}

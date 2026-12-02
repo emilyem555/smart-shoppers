@@ -1,0 +1,37 @@
+/* Adapted from css slides */
+.good,
+.bad {
+  width: 122px;           
+  padding: 8px 10px;     
+  border: 1px solid;     
+  border-radius: 11px;   
+  color: var(--color-dark);
+}
+
+.good {
+  background: var(--color-badge-good-bg);
+  border-color: var(--color-badge-good-border);
+}
+
+.bad {
+  background: var(--color-badge-bad-bg);
+  border-color: var(--color-badge-bad-border);
+}
+
+.label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.detail {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 11.5px;
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+}
