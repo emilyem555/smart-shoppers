@@ -1,0 +1,27 @@
+/* mdn documentation to clarify cursor: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/cursor */
+/* referenced css lecture slides */
+.chips {
+  display: flex;         
+  flex-wrap: wrap;      
+  gap: 12px;
+}
+
+.chip,
+.selected {
+  padding: 6px 24px;
+  border: 2px solid var(--color-dark);
+  border-radius: 17px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chip {
+  background: var(--color-white);
+  color: var(--color-dark);
+}
+
+.selected {
+  background: var(--color-dark);
+  color: var(--color-white);
+}

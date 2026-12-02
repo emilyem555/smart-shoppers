@@ -1,0 +1,23 @@
+.primary,
+.outline {
+  min-width: 280px;
+  padding: 10px 24px;
+  border: 2px solid;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-dark);
+  border-color: var(--color-dark);
+  color: var(--color-mint);
+}
+
+.outline {
+  background: var(--color-white);
+  border-color: var(--color-purple);
+  color: var(--color-dark);
+}
