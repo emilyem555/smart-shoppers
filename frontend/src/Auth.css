@@ -9,7 +9,7 @@ h2 {
   font-size: x-large;
 }
 
-#sign-up {
+#sign-up, #sign-in {
   display:flex;
   flex-direction: column;
   justify-content: space-evenly;
@@ -17,18 +17,21 @@ h2 {
   background-color: #9C7A97;
   color:#303633;
   width:45vw;
-  height:50vh;
   border-radius: 5%;
 }
 
+#sign-up {
+  height: 50vh;
+}
+
+#sign-in {
+  height:40vh;
+}
 input {
   background-color: white;
   color:#303633;
   border: none;
   border-radius: 3px;
-}
-a {
-  font-size: 10px;
 }
 label {
   font-size: medium;
@@ -45,4 +48,9 @@ button {
 
 a:hover, button:hover {
   cursor: pointer;
+}
+
+.link {
+  font-size: 10px;
+  color:#303633;
 }

@@ -1,6 +1,8 @@
-import './Auth.css'
+import './Auth.css';
+import { NavLink } from "react-router-dom";
 
-function Auth() {
+
+function SignUp() {
   return (
     <div id='auth-box'>
         <div id='sign-up'>
@@ -22,24 +24,10 @@ function Auth() {
                 <input type='password' placeholder='password here'></input>
             </div>
             <button>Sign Up</button>
-            <a>Already have an account? Sign in here.</a>
+            <NavLink className="link" to="/signin">Already have an account? Sign in here.</NavLink>
         </div>
-        {/* <div id='sign-in'>
-            <h2>Sign In</h2>
-            <div id='username'>
-                <label>username: </label>
-                <input type='text' placeholder='username/email'></input>
-            </div>
-            <div id='password'>
-                <label>password: </label>
-                <input type='password' placeholder='password here'></input>
-            </div>
-            <button>Sign In</button>
-            <a>Don't have an account yet? Sign up here.</a>
-
-        </div> */}
-    </ div>
+    </div>
   )
 }
 
-export default Auth;
+export default SignUp;
