@@ -1,37 +1,6 @@
 import { useState, useEffect } from "react";
 import "./Explore.css";
 
-const products = [
-  {
-    id: 1,
-    title: "Product 1",
-    description: "Product description",
-    price: 50,
-    thumbnail: "https://placehold.co/200x200",
-  },
-  {
-    id: 2,
-    title: "Product 2",
-    description: "Another product description",
-    price: 120,
-    thumbnail: "https://placehold.co/200x200",
-  },
-  {
-    id: 3,
-    title: "Product 3",
-    description: "Another product description 3",
-    price: 200,
-    thumbnail: "https://placehold.co/200x200",
-  },
-  {
-    id: 4,
-    title: "Product 4",
-    description: "Another product description 4",
-    price: 400,
-    thumbnail: "https://placehold.co/200x200",
-  },
-];
-
 function ProductCard({ product, onClick }) {
   return (
     <div className="explore-product-card" onClick={onClick}>
@@ -80,7 +49,37 @@ function ProductModal({ product, onClose }) {
 }
 
 function Explore() {
+  // Product info
+  const [products, setProducts] = useState([]);
+
+  // Search product
+  const [search, setSearch] = useState("");
+
+  // Open detailed view of product
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Filter search results
+  const [activeFilter, setActiveFilter] = useState("All");
+
+  // Fetch data from API
+  useEffect(() => {
+    fetch("http://localhost:3000/api/products")
+      .then((response) => response.json())
+      .then((data) => {
+        // Get product data from API
+        setProducts(data.products);
+      })
+      .catch((error) => console.error(error));
+  }, []);
+
+  // Filter products
+  const filteredProducts = products.filter((product) =>
+    product.title.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  if (activeFilter == "By Price") {
+    filteredProducts.sort((a, b) => a.price - b.price);
+  }
   return (
     <div className="page-container explore">
       <div className="explore-header">
@@ -105,13 +104,27 @@ function Explore() {
           type="search"
           id="explore-search"
           placeholder="Search for products..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
         />
       </div>
       <div className="explore-filters">
         <h2>Filter Recommendations</h2>
         <div className="explore-filter-options">
-          <button className="explore-filter-option"> All </button>
-          <button className="explore-filter-option"> By Price </button>
+          <button
+            className="explore-filter-option"
+            onClick={() => setActiveFilter("All")}
+          >
+            {" "}
+            All{" "}
+          </button>
+          <button
+            className="explore-filter-option"
+            onClick={() => setActiveFilter("By Price")}
+          >
+            {" "}
+            By Price{" "}
+          </button>
           <button className="explore-filter-option"> Within Budget </button>
           <button className="explore-filter-option">
             {" "}
@@ -121,7 +134,7 @@ function Explore() {
       </div>
 
       <div className="explore-product-gallery">
-        {products.map((product) => (
+        {filteredProducts.map((product) => (
           <ProductCard
             key={product.id}
             product={product}
