@@ -5,6 +5,13 @@ import { useState } from "react";
 function SignIn() {
     const [username, setUsername] = useState('');
     const [pass, setPass] = useState('');
+    function checkCred(username, password){
+        // check if username exists
+        // hash password
+        // check hashed password with username's stored hash
+        // if equal, navigate to their explore pg
+        //  how do you make sure their data is stored?
+    }
   return (
     <div className='auth-box'>
         <div id='sign-in'>
@@ -17,20 +24,15 @@ function SignIn() {
                 <label>password: </label>
                 <input type='password' value={pass} onChange={(e)=>setPass(e.target.value)} placeholder='password here'></input>
             </div>
-            <button onClick={checkCred(username, password)}>Sign In</button>
+            <button onClick={() => checkCred(username, pass)}>
+                Sign In
+            </button>
             <NavLink className="link" to="/signup">Don't have an account yet? Sign up here.</NavLink>
-
         </div>
     </div>
   )
 }
 
-function checkCred(username, password){
-    // check if username exists
-    // hash password
-    // check hashed password with username's stored hash
-    // if equal, navigate to their explore pg
-    //  how do you make sure their data is stored?
-}
+
 
 export default SignIn;
