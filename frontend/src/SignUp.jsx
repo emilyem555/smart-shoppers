@@ -1,10 +1,12 @@
 import './Auth.css';
-import { NavLink, Navigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 
 
 function SignUp() {
+
+  const navigate = useNavigate();
   return (
-    <div id='auth-box'>
+    <div className='auth-box'>
         <div id='sign-up'>
             <h2>Sign Up</h2>
             <h3></h3>
@@ -24,7 +26,7 @@ function SignUp() {
                 <label>retype password: </label>
                 <input type='password' placeholder='password here'></input>
             </div>
-            <button>Sign Up</button>
+            <button onClick={() => navigate('/signup/prefs')}>Sign Up</button>
             <NavLink className="link" to="/signin">Already have an account? Sign in here.</NavLink>
         </div>
     </div>

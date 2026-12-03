@@ -6,7 +6,7 @@ function SignIn() {
     const [username, setUsername] = useState('');
     const [pass, setPass] = useState('');
   return (
-    <div id='auth-box'>
+    <div className='auth-box'>
         <div id='sign-in'>
             <h2>Sign In</h2>
             <div id='username'>

@@ -4,6 +4,7 @@ import "./App.css";
 import Profile from "./Profile";
 import SignIn from "./SignIn";
 import SignUp from "./SignUp";
+import SetPrefs from "./SetPrefs";
 
 function App() {
   return (
@@ -25,6 +26,8 @@ function App() {
           <Route path="/signin" element={<SignIn />} />
 
           <Route path="/signup" element={<SignUp />} />
+
+          <Route path="/signup/prefs" element={<SetPrefs />} />
         </Routes>
       </main>
     </BrowserRouter>
