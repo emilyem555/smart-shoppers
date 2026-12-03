@@ -17,6 +17,13 @@ const categories = [
 
 module.exports = function (router) {
 
+    router.options(
+        ["/me", "/me/preferences"],
+        function (req, res) {
+            return res.sendStatus(204);
+        }
+    );
+
     router.use(function (req, res, next) {
         if (!mongoose.isObjectIdOrHexString(req.user?._id)) {
             return res.status(401).json({
