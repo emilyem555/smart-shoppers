@@ -1,12 +1,12 @@
 // adapted from mp3
 const bcrypt = require("bcrypt");
-const User = require("../models/Users");
+const User = require("../models/User");
 
 // make diff functions for specific user info??? 
 module.exports = function (router) {
-    var userRoute = router.route('/users');
-    var userIdRoute = router.route('/users/:id');
-    var signInRoute = router.rout('/users/signin');
+    var userRoute = router.route('/');
+    var signInRoute = router.route('/signin');
+    var userIdRoute = router.route('/:id');
 
     // for userid, its req.params.id
     userRoute.get(async function (req, res) {
@@ -29,8 +29,13 @@ module.exports = function (router) {
         // hash the password? or pass a hashed password
         try{
             const hashedPassword = await bcrypt.hash(password, 12);
-        const user = new User({username,email, password:hashedPassword});
 
+            const user = new User({
+                username,
+                email,
+                password: hashedPassword
+            });
+            
             const result = await user.save();
             return res.status(201).json({message:"ok", data: {
                 _id: result._id,
@@ -42,7 +47,7 @@ module.exports = function (router) {
         }
     });
 
-    signInRoute.post('/users/signin', async function (req, res) {
+    signInRoute.post(async function (req, res) {
         const { username, password } = req.body;
 
         try {

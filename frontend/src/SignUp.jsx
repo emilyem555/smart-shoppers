@@ -1,43 +1,115 @@
 import './Auth.css';
 import { NavLink, useNavigate } from "react-router-dom";
+import {useState} from "react";
+import validator from "validator";
 
 
 function SignUp() {
-
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [retypedPassword, setRetypedPassword] = useState("");
+  const API_URL = "http://localhost:3000/api/users";
+  let isValid = validator.isEmail(email) &&
+    validator.isStrongPassword(password) &&
+    password === retypedPassword &&
+    username.trim() !== "";
+  
+    function updateUsername(newUsername) {
+        setUsername(newUsername);
+        document.getElementById('failed-signin-mesg').textContent = "";
+    }
+
+    function updatePassword(newPass) {
+        setPassword(newPass);
+        document.getElementById('failed-signin-mesg').textContent = "";
+    }
+
+    function updateEmail(newEmail) {
+        setEmail(newEmail);
+        document.getElementById('failed-signin-mesg').textContent = "";
+    }
+
+
+  async function signup(email, username, password) {
+    if(!validator.isEmail(email)) {
+        document.getElementById('retype-err').textContent = "Make sure email is in correct format before submitting.";
+        return;
+    }
+    if(!validator.isStrongPassword(password)) {
+        document.getElementById('retype-err').textContent = "Weak password. Password must be at least 8 characters with one uppercase, lowecase, and one symbol.";
+        return;
+    }
+    const response = await fetch(`${API_URL}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            email, 
+            username,
+            password
+        })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        if(data.message.includes("duplicate")) {
+            document.getElementById('retype-err').textContent = "There is already an account with that username or email. Try again.";
+        } else {
+            document.getElementById('retype-err').textContent = "There was an error. Try again.";
+        }
+        throw new Error(data.message || "Signup failed");
+    } else {
+        navigate('/signup/prefs');
+    }
+}
+
+    function checkPassword(retyped) {
+        setRetypedPassword(retyped);
+        if(retyped && password && retyped != password){
+            document.getElementById('retype-err').textContent = "Does not match original password.";
+        } else {
+            document.getElementById('retype-err').textContent = "";
+        }
+    }
+
   return (
     <div className='auth-box'>
         <div id='sign-up'>
             <h2>Sign Up</h2>
-            <h3></h3>
-            <div id='new-username'>
-                <label>username: </label>
-                <input type='text' placeholder='username here...'></input>
+            <div id='info-section'>
+                <div id='new-username'>
+                    <label>username: </label>
+                    <input type='text' value={username} onChange={(e)=>updateUsername(e.target.value)} placeholder='username here...'></input>
+                </div>
+                <div id='new-email'>
+                    <label>email: </label>
+                    <input type='email' value={email} onChange={(e)=>updateEmail(e.target.value)}placeholder='user@example.com'></input>
+                </div>
+                <div id='new-password'>
+                    <label>password: </label>
+                    <input type='password' value={password} onChange={(e)=>updatePassword(e.target.value)} placeholder='password here'></input>
+                </div>
+                <div id='new-password-retype'>
+                    <label>retype password: </label>
+                    <input type='password' value={retypedPassword} onChange={(e)=>checkPassword(e.target.value)} placeholder='password here'></input>      
+                </div>
             </div>
-            <div id='new-email'>
-                <label>email: </label>
-                <input type='email' placeholder='user@example.com'></input>
+            <div className='footer'>
+                <label id='retype-err' ></label>
+                <button id='sign-up-btn' disabled = {!isValid} onClick={() => signup(email, username, password, retypedPassword)}>
+                        Sign Up
+                </button>
+                <div className='switch-pgs'>Already have an account? <NavLink className="link" to="/signin">Sign in here.</NavLink></div>
             </div>
-            <div id='new-password'>
-                <label>password: </label>
-                <input type='password' placeholder='password here'></input>
-            </div>
-            <div id='new-password-retype'>
-                <label>retype password: </label>
-                <input type='password' placeholder='password here'></input>
-            </div>
-            <button onClick={() => navigate('/signup/prefs')}>Sign Up</button>
-            <NavLink className="link" to="/signin">Already have an account? Sign in here.</NavLink>
         </div>
     </div>
   )
 }
 
-function CreateAccount(username, email, password) {
-    // check that the user doesn't already have an account using that email or username
-    // if no such account exists, in the h3 put an error message
-    // otherwise, hash the password and post the new user info.
-    // if signed up, navigate to the setting prefs page.
-}
+
 
 export default SignUp;

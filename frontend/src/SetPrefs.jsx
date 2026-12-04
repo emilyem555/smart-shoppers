@@ -64,7 +64,7 @@ function handleSubmit() {
   }
 
   saved.savePreferences(budget, limits, interests);
-  setEditing(false);
+  navigate("/explore");
 }
 
   return (

@@ -2,6 +2,7 @@
   display:flex;
   justify-content: center;
   margin-top:5vh;
+  padding:1vh;
 }
 h2 {
   color:#303633;
@@ -12,12 +13,12 @@ h2 {
 #sign-up, #sign-in, #prefs-box {
   display:flex;
   flex-direction: column;
-  justify-content: space-evenly;
+  /* justify-content: space-between; */
   align-items: center;
   background-color: #9C7A97;
   color:#303633;
   width:45vw;
-  border-radius: 5%;
+  border-radius: 2%;
 }
 #prefs-box .interests-list {
   display: grid;
@@ -83,19 +84,94 @@ h2 {
 }
 
 #sign-up {
-  margin-top:5vh;
-  height: 50vh;
+  margin:5vh;
+  padding-top:3vh;
+  padding-bottom:3vh;
+  height: 70vh;
+  row-gap:3vh;
+  width:35vw;
+  input {
+    width: 31.5vw;
+  }
+}
+
+#info-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: baseline;
+  width:90%;
+  row-gap:2vh;
+}
+
+#sign-up-btn {
+  width:90%;
+  color:white;
+  border-radius: 10px;
+}
+
+#new-username, #new-password, #new-email, #new-password-retype {
+  display:flex;
+  flex-direction: column;
+  justify-content:baseline;
+  /* align-items: center; */
+  width:90%;
+  row-gap: 0.75vh;
+  label {
+    font-size:large
+  }
 }
 
 #sign-in {
-  margin-top:5vh;
-  height:40vh;
+  margin:5vh;
+  padding-top:3vh;
+  padding-bottom:3vh;
+  height:55vh;
+  width:30vw;
+  row-gap:6vh;
+}
+
+#user-pass-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: baseline;
+  width:90%;
+  row-gap:4vh;
+}
+
+#sign-in-btn {
+  width:90%;
+  color:white;
+  border-radius: 10px;
+}
+
+#username, #password {
+  display:flex;
+  flex-direction: column;
+  justify-content:baseline;
+  /* align-items: center; */
+  width:90%;
+  row-gap: 0.75vh;
+  label {
+    font-size:large
+  }
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  row-gap: 0.25vh;
+  width:100%
 }
 input {
   background-color: white;
   color:#303633;
   border: none;
-  border-radius: 3px;
+  border-radius: 5px;
+  width:27vw;
+  /* height:4vh; */
+  padding:0.75vh;
 }
 label {
   font-size: medium;
@@ -110,11 +186,26 @@ button {
   border-radius: 10%;
 }
 
+button:disabled, button:disabled:hover, #sign-up-btn:disabled, #sign-in-btn:disabled {
+  color: #303633;
+  background-color: #eaeaea;
+  cursor: not-allowed;
+}
+
 a:hover, button:hover {
   cursor: pointer;
 }
 
-.link {
-  font-size: 10px;
+.link, .switch-pgs {
+  font-size: 12px;
   color:#303633;
+}
+
+.link {
+  color:#0000EE;
+  margin-top:1vh;
+}
+
+#retype-err, #failed-signin-mesg {
+  color:red;
 }

@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
 
 const UserSchema = new mongoose.Schema({
     username: {
@@ -20,9 +21,9 @@ const UserSchema = new mongoose.Schema({
     }
 });
 
-userSchema.methods.comparePassword = async function (inputPassword) {
+UserSchema.methods.comparePassword = async function (inputPassword) {
     return await bcrypt.compare(inputPassword, this.password);
 };
 
-export default mongoose.models.User ||
+module.exports = mongoose.models.User ||
     mongoose.model("User", UserSchema);
