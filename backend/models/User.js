@@ -18,6 +18,22 @@ const UserSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
+    },
+
+    budget: {
+       type: Number,
+       default: 1000,
+       min: 0
+    },
+
+    limits: {
+       type: Map,
+       of: Number,
+       default: () => ({ Clothing: 5 })
+    },
+    interests: {
+       type: [String],
+       default: () => ["Clothing", "Electronics"]
     }
 });
 
