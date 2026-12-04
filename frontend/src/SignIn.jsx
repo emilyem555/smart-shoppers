@@ -1,17 +1,22 @@
 import './Auth.css';
-import { NavLink, Navigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 function SignIn() {
     const [username, setUsername] = useState('');
     const [pass, setPass] = useState('');
+
+    const navigate = useNavigate();
+
     function checkCred(username, password){
         // check if username exists
         // hash password
         // check hashed password with username's stored hash
         // if equal, navigate to their explore pg
+        navigate('/explore');
         //  how do you make sure their data is stored?
     }
+
   return (
     <div className='auth-box'>
         <div id='sign-in'>

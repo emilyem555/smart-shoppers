@@ -20,5 +20,9 @@ const UserSchema = new mongoose.Schema({
     }
 });
 
+userSchema.methods.comparePassword = async function (inputPassword) {
+    return await bcrypt.compare(inputPassword, this.password);
+};
+
 export default mongoose.models.User ||
     mongoose.model("User", UserSchema);

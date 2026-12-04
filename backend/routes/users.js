@@ -1,8 +1,12 @@
+// adapted from mp3
+const bcrypt = require("bcrypt");
 const User = require("../models/Users");
 
 // make diff functions for specific user info??? 
 module.exports = function (router) {
     var userRoute = router.route('/users');
+    var userIdRoute = router.route('/users/:id');
+    var signInRoute = router.rout('/users/signin');
 
     // for userid, its req.params.id
     userRoute.get(async function (req, res) {
@@ -21,25 +25,93 @@ module.exports = function (router) {
 
     userRoute.post(async function (req, res) {
         const {username,email, password} = req.body;
-        const user = new User({username,email, password});
         // check for an existing user?
+        // hash the password? or pass a hashed password
         try{
+            const hashedPassword = await bcrypt.hash(password, 12);
+        const user = new User({username,email, password:hashedPassword});
+
             const result = await user.save();
-            return res.status(201).json({message:"ok", data:user});
+            return res.status(201).json({message:"ok", data: {
+                _id: result._id,
+                username: result.username,
+                email: result.email
+            }});
         } catch (err) {
             return res.status(400).json({message:err.message, data: err });
         }
     });
 
-    userRoute.put(async function (req, res) {
-        const {username,email, password} = req.body;
-        const user = new User({username,email, password});
+    signInRoute.post('/users/signin', async function (req, res) {
+        const { username, password } = req.body;
 
-        try{
-            const result = await user.save();
-            return res.status(201).json({message:"ok", data:user});
+        try {
+            const user = await User.findOne({ username }).select("+password");
+
+            if (!user || !(await user.comparePassword(password))) {
+                return res.status(401).json({
+                    message: "Invalid username or password"
+                });
+            }
+
+            return res.status(200).json({
+                message: "Login successful",
+                data: {
+                    _id: user._id,
+                    username: user.username,
+                    email: user.email
+                }
+            });
+
         } catch (err) {
-            return res.status(400).json({message:err.message, data: err });
+            return res.status(500).json({ message: err.message });
+        }
+    });
+
+     userIdRoute.get(async function (req, res) {
+        const userId = req.params.id;
+        let query = User.findById(userId); 
+        try {
+            const result = await query.exec();
+            if (!result) {
+                res.status(404).json({ message: "User not found" });
+            } else {
+                res.status(200).json({ message:"Ok", data: result});
+            }
+            
+        } catch (err) {
+            res.status(500).json({message:err.message, data: err });
+        }
+    });
+
+    
+    userIdRoute.put(async function (req, res) {
+        const userId = req.params.id;
+        const query = User.findByIdAndUpdate(userId, req.body, { new: true, runValidators: true });
+        try {
+            const result = await query.exec();
+            if (!result) {
+                res.status(404).json({ message: "User not found" });
+            } else {
+                res.status(200).json({ message:"Ok", data: result});
+            }
+        } catch (err) {
+            res.status(500).json({message:err.message, data: err });
+        }
+    });
+
+     userIdRoute.delete(async function (req, res) {
+        const userId = req.params.id;
+        const query = User.findByIdAndDelete(userId);
+        try {
+            const result = await query.exec();
+            if (!result) {
+                res.status(404).json({ message: "User not found" });
+            } else {
+                res.status(204).send();
+            }
+        } catch (err) {
+            res.status(404).json({message:err.message, data: err });
         }
     });
 
