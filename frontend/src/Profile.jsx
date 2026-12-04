@@ -1,10 +1,9 @@
 
 import { useState, useEffect } from "react";
 import { useBudget } from "./BudgetContext.jsx";
-
 import "./Profile.css";
 
-function Profile() {
+function Profile({ onLogout }) {
   const categories = [
     "Clothing",
     "Electronics",
@@ -17,11 +16,10 @@ function Profile() {
     "Accessories",
     "Shoes"
   ];
-  
 
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
 
- 
   const saved = useBudget();
 
   const [budget, setBudget] = useState(saved.budget);
@@ -37,25 +35,21 @@ function Profile() {
       setLimits(saved.limits);
       setInterests(saved.interests);
     }
-   }, [saved.budget, saved.limits, saved.interests, editing]);
-
-   function handleEdit() {
-     setEditing(true);
-    }
-
-
+  }, [saved.budget, saved.limits, saved.interests, editing]);
 
   function handleEdit() {
     setEditing(true);
   }
 
   function handleInterest(item) {
-    if (!editing) {
+    if (!editing || saving) {
       return;
     }
 
     if (interests.includes(item)) {
-      setInterests(interests.filter((interest) => interest !== item));
+      setInterests(
+        interests.filter((interest) => interest !== item)
+      );
     } else {
       setInterests([...interests, item]);
     }
@@ -68,27 +62,27 @@ function Profile() {
     });
   }
 
-  
-function handleSave() {
-  if (budget === "" || Number(budget) < 0) {
-    alert("Please enter a valid budget.");
-    return;
-  }
-
-  for (const value of Object.values(limits)) {
-    if (
-      value !== "" &&
-      (!Number.isInteger(Number(value)) || Number(value) < 0)
-    ) {
-      alert("Purchase limits must be whole numbers.");
+  async function handleSave() {
+    if (saving) {
       return;
     }
+
+    setSaving(true);
+
+    try {
+      await saved.savePreferences(
+        budget,
+        limits,
+        interests
+      );
+
+      setEditing(false);
+    } catch (error) {
+      alert(error.message || "Could not save preferences.");
+    } finally {
+      setSaving(false);
+    }
   }
-
-  saved.savePreferences(budget, limits, interests);
-  setEditing(false);
-}
-
 
   function handleCancel() {
     setBudget(saved.budget);
@@ -97,21 +91,47 @@ function handleSave() {
     setEditing(false);
   }
 
+  async function handleLogout() {
+    if (typeof onLogout !== "function") {
+      return;
+    }
+
+    try {
+      await onLogout();
+      setShowLogout(false);
+    } catch (error) {
+      alert(error.message || "Could not log out.");
+    }
+  }
+
+  if (saved.loading) {
+    return <p>Loading profile...</p>;
+  }
+
+  if (saved.error) {
+    return <p role="alert">{saved.error}</p>;
+  }
+
   return (
     <div className="profile-page">
       <h1>My Profile</h1>
 
       <div className="profile-card">
         <div className="profile-header">
-          <div className="profile-avatar">U</div>
+          <div className="profile-avatar">
+            {saved.username?.charAt(0).toUpperCase() || "U"}
+          </div>
 
           <div className="profile-info">
-            <h2>Default Username</h2>
-            <p>user@example.com</p>
+            <h2>{saved.username}</h2>
+            <p>{saved.email}</p>
           </div>
 
           {!editing && (
-            <button className="edit-button" onClick={handleEdit}>
+            <button
+              className="edit-button"
+              onClick={handleEdit}
+            >
               Edit
             </button>
           )}
@@ -123,11 +143,13 @@ function handleSave() {
 
         <div className="profile-section">
           <h3>Monthly Budget ($)</h3>
+
           <input
             type="number"
             min="0"
+            step="0.01"
             value={budget}
-            readOnly={!editing}
+            readOnly={!editing || saving}
             onChange={(e) => setBudget(e.target.value)}
           />
         </div>
@@ -138,6 +160,7 @@ function handleSave() {
           <div className="purchase-limit">
             <select
               value={category}
+              disabled={saving}
               onChange={(e) => setCategory(e.target.value)}
             >
               {categories.map((item) => (
@@ -153,7 +176,7 @@ function handleSave() {
               step="1"
               value={limits[category] ?? ""}
               placeholder="Not set"
-              readOnly={!editing}
+              readOnly={!editing || saving}
               onChange={handleLimitChange}
             />
           </div>
@@ -175,6 +198,8 @@ function handleSave() {
                     ? "interest selected"
                     : "interest"
                 }
+                aria-pressed={interests.includes(item)}
+                disabled={saving}
                 onClick={() => handleInterest(item)}
               >
                 {item}
@@ -185,49 +210,62 @@ function handleSave() {
 
         {editing ? (
           <div className="profile-buttons">
-            <button className="save-button" onClick={handleSave}>
-              Save Changes
+            <button
+              className="save-button"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Changes"}
             </button>
 
-            <button className="cancel-button" onClick={handleCancel}>
+            <button
+              className="cancel-button"
+              onClick={handleCancel}
+              disabled={saving}
+            >
               Cancel
             </button>
           </div>
         ) : (
-          <button className="logout-button" onClick={() => setShowLogout(true)} >
+          <button
+            className="logout-button"
+            onClick={() => setShowLogout(true)}
+            disabled={typeof onLogout !== "function"}
+            title={
+              typeof onLogout !== "function"
+                ? "Logout is not connected yet"
+                : ""
+            }
+          >
             Log out
           </button>
         )}
       </div>
 
-        {showLogout && (
-         <div className="logout-overlay">
-         <div className="logout-modal">
-         <div className="profile-avatar">U</div>
+      {showLogout && (
+        <div className="logout-overlay">
+          <div className="logout-modal">
+            <div className="profile-avatar">
+              {saved.username?.charAt(0).toUpperCase() || "U"}
+            </div>
 
-         <h2>Log out ?</h2>
-         <p>Are you sure you want to log out of your account?</p>
-         <div className="logout-actions">
-         <button
-           onClick={() => {
-             setShowLogout(false);
-             setLoggedOut(true);
-            }}
-        >
-          Log out
-        </button>
+            <h2>Log out?</h2>
+            <p>Are you sure you want to log out of your account?</p>
 
-        <button onClick={() => setShowLogout(false)}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+            <div className="logout-actions">
+              <button onClick={handleLogout}>
+                Log out
+              </button>
 
+              <button onClick={() => setShowLogout(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 export default Profile;
-
