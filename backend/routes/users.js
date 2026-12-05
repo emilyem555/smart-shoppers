@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const User = require("../models/User");
+const valid = require("validator");
 
 const categories = [
     "Clothing",
@@ -107,10 +108,9 @@ module.exports = function (router) {
                 typeof username !== "string" ||
                 !username.trim() ||
                 typeof email !== "string" ||
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+                !valid.isEmail(email) ||
                 typeof password !== "string" ||
-                password.length < 8 ||
-                Buffer.byteLength(password, "utf8") > 72
+                !valid.isStrongPassword(password)
             ) {
                 return res.status(400).json({
                     message: "Invalid signup information"

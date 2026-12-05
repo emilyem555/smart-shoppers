@@ -13,12 +13,12 @@ h2 {
 #sign-up, #sign-in, #prefs-box {
   display:flex;
   flex-direction: column;
-  /* justify-content: space-between; */
   align-items: center;
   background-color: #9c7a9744;
   color:#303633;
   border-radius: 2%;
 }
+
 #prefs-box .interests-list {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -37,49 +37,100 @@ h2 {
 }
 
 #prefs-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-
   box-sizing: border-box;
-  height: 80vh;
-  width: 50vw;
+  width: min(90%, 450px);
+  
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.2);
 
-  padding: 30px 45px;
+  padding: 30px 32px;
+  margin: 2vh 0;
   gap: 20px;
+}
 
-  background-color: #9C7A97;
-  color: #303633;
-  border-radius: 20px;
+#prefs-box h3 {
+  margin-bottom:0;
 }
 
 #prefs-box .profile-section {
   width: 100%;
   margin-top: 0;
-}
-
-#prefs-box h2 {
-  margin: 10px 0 15px;
-}
-
-#prefs-box h3 {
-  margin-bottom: 10px;
-}
-
-#prefs-box button {
-  font-size: small;
-  width:10vw;
-}
-
-#submit-section {
-  display: flex;
+  display:flex;
   justify-content: center;
 }
 
+#set-budget {
+  display:flex;
+  flex-direction: column;
+
+  input {
+    width:50%;
+  }
+  h3 {
+    margin-bottom:2vh;
+  }
+}
+
+#set-interests{
+  flex-direction: column;
+}
+#prefs-box button {
+  font-size: small;
+}
+#limit-section {
+  display: flex;
+  flex-direction: column;
+  row-gap: 2vh;
+  width:100%;
+  
+}
+#delete-limit {
+  font-weight: 900;
+  width:4vw;
+  color: #ddb1b1;
+  background-color: #8f2a2a;
+  border-radius: 6px;
+  font-size: 30px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+#delete-limit:hover {
+  background-color: #ddb1b1;
+  color: #8f2a2a;
+}
+
+#delete-limit:disabled {
+  background-color: transparent;
+  color:transparent;
+  cursor:default;
+}
+
+#add-limit-btn {
+  width:100%;
+  height:5vh;
+  color:#bad0c0;
+  background-color: #24613C;
+
+  border-radius: 10px;
+  box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+#add-limit-btn:hover {
+  background-color: #bad0c0;
+  color: #24613C;
+}
+
+#submit-section {
+  width:100%
+}
+
 #set-prefs {
+  width:100%;
   color:white;
-  font-weight: bold;
+  border-radius: 10px;
+  box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
 }
 
 #sign-up {
@@ -107,7 +158,8 @@ h2 {
   border-radius: 10px;
   box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
 }
-#sign-up input:focus, #sign-in input:focus {
+
+#sign-up input:focus, #sign-in input:focus, #prefs-box input:focus, #prefs-box select:focus, #prefs-bex input:hover {
   outline: none;
   border-color: #575C75;
   box-shadow: 0 0 0 3px rgba(87, 92, 117, 0.15);
@@ -170,7 +222,7 @@ h2 {
   row-gap: 0.25vh;
   width:100%
 }
-input {
+input, select {
   background-color: white;
   color:#303633;
   border: none;
@@ -183,7 +235,6 @@ label {
 
 button {
   background-color: #575C75;
-  width:8vw;
   height:6vh;
   border:none;
   outline:none;
@@ -196,7 +247,7 @@ button:disabled, button:disabled:hover, #sign-up-btn:disabled, #sign-in-btn:disa
   cursor: not-allowed;
 }
 
-a:hover, button:hover {
+a:hover, button:hover, select:hover, option:hover {
   cursor: pointer;
 }
 
