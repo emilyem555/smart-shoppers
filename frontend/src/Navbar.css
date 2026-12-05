@@ -1,4 +1,7 @@
 .navbar {
+  position:sticky;
+  z-index: 1;
+  top:0;
   background-color: #575b73;
   color: white;
   display: flex;
@@ -6,6 +9,7 @@
   align-items: center;
   padding: 0px 25px;
   height: 65px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
 }
 
 .navbar h2 {
