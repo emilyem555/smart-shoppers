@@ -3,11 +3,15 @@
 var express = require('express'),
     router = express.Router(),
     mongoose = require('mongoose');
+    cors = require('cors');
 
 require('dotenv').config();
 
 var app = express();
 
+app.use(cors({
+    origin: 'http://localhost:5173'
+}));
 var port = process.env.PORT || 3000;
 
 mongoose.connect(process.env.MONGODB_URI).catch(function (err) { console.error('MongoDB connection error:', err.message); });
