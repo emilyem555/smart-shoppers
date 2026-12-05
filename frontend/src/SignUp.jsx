@@ -2,6 +2,7 @@ import './Auth.css';
 import { NavLink, useNavigate } from "react-router-dom";
 import {useState} from "react";
 import validator from "validator";
+import { useBudget } from "./BudgetContext.jsx";
 
 
 function SignUp() {
@@ -11,6 +12,7 @@ function SignUp() {
   const [password, setPassword] = useState("");
   const [retypedPassword, setRetypedPassword] = useState("");
   const [error, setError] = useState("");
+  const { setAuthSession } = useBudget();
 
 
   const API_URL = "http://localhost:3000/api/users";
@@ -25,12 +27,16 @@ function SignUp() {
     }
 
     function updatePassword(newPass) {
-        setPassword(newPass);
-        if(retyped && password && retyped != password){
-            setError("Passwords do not match");
-        } else {
-            setError("")
-        }
+      setPassword(newPass);
+
+      if (
+        retypedPassword &&
+        retypedPassword !== newPass
+      ) {
+        setError("Passwords do not match");
+      } else {
+        setError("");
+      }
     }
 
     function updateEmail(newEmail) {
@@ -40,14 +46,15 @@ function SignUp() {
 
 
   async function signup(email, username, password) {
-    if(!validator.isEmail(email)) {
-        document.getElementById('retype-err').textContent = "Make sure email is in correct format before submitting.";
-        return;
+    if (!validator.isEmail(email)) {
+     setError("Please enter a valid email.");
+      return;
     }
-    if(!validator.isStrongPassword(password)) {
-        document.getElementById('retype-err').textContent = "Weak password. Password must be at least 8 characters with one uppercase, lowecase, and one symbol.";
-        return;
-    }
+
+   if (!validator.isStrongPassword(password)) {
+      setError("Please enter a strong password.");
+       return;
+}
     const response = await fetch(`${API_URL}`, {
         method: "POST",
         headers: {
@@ -69,9 +76,10 @@ function SignUp() {
             setError("There was an error. Try again.");
         }
     } else {
-        navigate('/signup/prefs');
+      setAuthSession(data);
+     navigate('/signup/prefs');
     }
-}
+ }
 
     function checkPassword(retyped) {
         setRetypedPassword(retyped);

@@ -1,5 +1,10 @@
 
-import { createContext, useContext, useState, useEffect } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect
+} from "react";
 
 const BudgetContext = createContext();
 
@@ -29,28 +34,52 @@ function loadLocalPreferences() {
   return defaultPreferences;
 }
 
-async function requestPreferences(path, token, options = {}) {
-  const response = await fetch(`${API_URL}/api/users${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...options.headers
+function loadSession() {
+  try {
+    const saved = JSON.parse(
+      sessionStorage.getItem("shoppingSession")
+    );
+
+    if (
+      typeof saved?.user?._id === "string" &&
+      typeof saved?.accessToken === "string"
+    ) {
+      return saved;
     }
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Request failed");
+  } catch (error) {
+    console.log("Could not restore user session");
   }
 
-  return data;
+  return null;
+}
+
+async function requestPreferences(userId, token, options = {}) {
+  const response = await fetch(
+    `${API_URL}/api/users/${encodeURIComponent(userId)}/preferences`,
+    {
+      ...options,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...options.headers
+      }
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Request failed");
+  }
+
+  return result.data;
 }
 
 function normalizePreferences(budget, limits, interests) {
   const normalizedLimits = {};
 
   if (
+    budget === null ||
+    budget === undefined ||
     String(budget).trim() === "" ||
     !Number.isFinite(Number(budget)) ||
     Number(budget) < 0
@@ -59,11 +88,17 @@ function normalizePreferences(budget, limits, interests) {
   }
 
   for (const [category, value] of Object.entries(limits)) {
-    if (value !== "" && value !== null && value !== undefined) {
+    if (
+      value !== "" &&
+      value !== null &&
+      value !== undefined
+    ) {
       const number = Number(value);
 
       if (!Number.isInteger(number) || number < 0) {
-        throw new Error("Purchase limits must be whole numbers.");
+        throw new Error(
+          "Purchase limits must be whole numbers."
+        );
       }
 
       normalizedLimits[category] = number;
@@ -73,36 +108,81 @@ function normalizePreferences(budget, limits, interests) {
   return {
     budget: Number(budget),
     limits: normalizedLimits,
-    interests
+    interests: [...new Set(interests)]
   };
 }
 
-export function BudgetProvider({ children, accessToken = null }) {
+export function BudgetProvider({ children }) {
+
+  const [session, setSession] = useState(loadSession);
+
   const [localPreferences, setLocalPreferences] =
     useState(loadLocalPreferences);
 
   const [remote, setRemote] = useState({
-    token: null,
+    session: null,
     user: null,
     loading: false,
     error: ""
   });
 
+  function setAuthSession(result) {
+    if (!result?.data?._id || !result?.accessToken) {
+      throw new Error("Missing user information");
+    }
+
+    const newSession = {
+      user: result.data,
+      accessToken: result.accessToken
+    };
+
+    sessionStorage.setItem(
+      "shoppingSession",
+      JSON.stringify(newSession)
+    );
+
+    setSession(newSession);
+  }
+
+  function logout() {
+    if (session?.accessToken) {
+      fetch(`${API_URL}/api/users/logout`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`
+        }
+      }).catch(console.error);
+    }
+
+    sessionStorage.removeItem("shoppingSession");
+
+    setSession(null);
+
+    setRemote({
+      session: null,
+      user: null,
+      loading: false,
+      error: ""
+    });
+  }
+
   useEffect(() => {
-    if (!accessToken) {
+
+    if (!session) {
       setRemote({
-        token: null,
+        session: null,
         user: null,
         loading: false,
         error: ""
       });
+
       return;
     }
 
     const controller = new AbortController();
 
     setRemote({
-      token: accessToken,
+      session,
       user: null,
       loading: true,
       error: ""
@@ -110,24 +190,27 @@ export function BudgetProvider({ children, accessToken = null }) {
 
     async function loadPreferences() {
       try {
-        const data = await requestPreferences(
-          "/me",
-          accessToken,
-          { signal: controller.signal }
+        const user = await requestPreferences(
+          session.user._id,
+          session.accessToken,
+          {
+            signal: controller.signal
+          }
         );
 
         if (!controller.signal.aborted) {
           setRemote({
-            token: accessToken,
-            user: data,
+            session,
+            user,
             loading: false,
             error: ""
           });
         }
+
       } catch (error) {
         if (!controller.signal.aborted) {
           setRemote({
-            token: accessToken,
+            session,
             user: null,
             loading: false,
             error: error.message
@@ -139,31 +222,40 @@ export function BudgetProvider({ children, accessToken = null }) {
     loadPreferences();
 
     return () => controller.abort();
-  }, [accessToken]);
 
-  async function savePreferences(newBudget, newLimits, newInterests) {
+  }, [session]);
+
+  async function savePreferences(
+    newBudget,
+    newLimits,
+    newInterests
+  ) {
     const preferences = normalizePreferences(
       newBudget,
       newLimits,
       newInterests
     );
 
-    if (!accessToken) {
+    if (!session) {
       localStorage.setItem(
         "shoppingPreferences",
         JSON.stringify(preferences)
       );
 
       setLocalPreferences(preferences);
+
       return preferences;
     }
-    if (remote.token !== accessToken || !remote.user) {
-      throw new Error("User preferences are not loaded.");
+
+    if (remote.session !== session || !remote.user) {
+      throw new Error(
+        "User preferences are not loaded. Please sign in again if necessary."
+      );
     }
 
-    const data = await requestPreferences(
-      "/me/preferences",
-      accessToken,
+    const user = await requestPreferences(
+      session.user._id,
+      session.accessToken,
       {
         method: "PUT",
         headers: {
@@ -174,44 +266,74 @@ export function BudgetProvider({ children, accessToken = null }) {
     );
 
     setRemote(previous => {
-      if (previous.token !== accessToken) {
+      if (previous.session !== session) {
         return previous;
       }
 
       return {
         ...previous,
-        user: data,
+        user,
         error: ""
       };
     });
 
-    return data;
+    return user;
   }
 
-  const currentRemote = remote.token === accessToken;
+  const currentRemote = remote.session === session;
 
-  const user = accessToken && currentRemote
+  const user = session && currentRemote
     ? remote.user
     : null;
 
-  const preferences = accessToken
-    ? (user || defaultPreferences)
+  const preferences = session
+    ? {
+        ...defaultPreferences,
+        ...session.user,
+        ...(user || {})
+      }
     : localPreferences;
 
   return (
     <BudgetContext.Provider
       value={{
+        userId: session?.user?._id || null,
+
+        accessToken: session?.accessToken || null,
+
+        currentUser: user,
+
         budget: preferences.budget,
+
         limits: preferences.limits,
+
         interests: preferences.interests,
-        username: user?.username || "Default Username",
-        email: user?.email || "user@example.com",
-        loading: Boolean(accessToken) &&
+
+        username:
+          user?.username ||
+          session?.user?.username ||
+          "Default Username",
+
+        email:
+          user?.email ||
+          session?.user?.email ||
+          "user@example.com",
+
+        loading:
+          Boolean(session) &&
           (!currentRemote || remote.loading),
-        error: accessToken && currentRemote
-          ? remote.error
-          : "",
-        isAuthenticated: Boolean(accessToken && user),
+
+        error:
+          session && currentRemote
+            ? remote.error
+            : "",
+
+        isAuthenticated: Boolean(session && user),
+
+        setAuthSession,
+
+        logout,
+
         savePreferences
       }}
     >
@@ -223,4 +345,3 @@ export function BudgetProvider({ children, accessToken = null }) {
 export function useBudget() {
   return useContext(BudgetContext);
 }
-
