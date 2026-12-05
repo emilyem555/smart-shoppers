@@ -15,9 +15,8 @@ h2 {
   flex-direction: column;
   /* justify-content: space-between; */
   align-items: center;
-  background-color: #9C7A97;
+  background-color: #c2b1bf;
   color:#303633;
-  width:45vw;
   border-radius: 2%;
 }
 #prefs-box .interests-list {
@@ -84,22 +83,19 @@ h2 {
 }
 
 #sign-up {
-  margin:5vh;
-  padding-top:3vh;
-  padding-bottom:3vh;
-  height: 70vh;
-  row-gap:3vh;
-  width:35vw;
-  input {
-    width: 31.5vw;
-  }
+  box-sizing: border-box;
+  width: min(90%, 450px);
+  padding: 30px 32px;
+  margin: 3vh 0;
+  height: auto;
+  row-gap: 24px;
+  border-radius: 16px;
 }
 
 #info-section {
   display: flex;
   flex-direction: column;
   justify-content: baseline;
-  width:90%;
   row-gap:2vh;
 }
 
@@ -108,13 +104,18 @@ h2 {
   color:white;
   border-radius: 10px;
 }
+#sign-up input:focus, #sign-in input:focus {
+  outline: none;
+  border-color: #575C75;
+  box-shadow: 0 0 0 3px rgba(87, 92, 117, 0.15);
+}
 
 #new-username, #new-password, #new-email, #new-password-retype {
   display:flex;
   flex-direction: column;
   justify-content:baseline;
   /* align-items: center; */
-  width:90%;
+  /* width:90%; */
   row-gap: 0.75vh;
   label {
     font-size:large
@@ -122,12 +123,13 @@ h2 {
 }
 
 #sign-in {
-  margin:5vh;
-  padding-top:3vh;
-  padding-bottom:3vh;
-  height:55vh;
-  width:30vw;
-  row-gap:6vh;
+  box-sizing: border-box;
+  width: min(90%, 450px);
+  padding: 20px 22px;
+  margin: 2vh 0;
+  height: auto;
+  row-gap: 24px;
+  border-radius: 16px;
 }
 
 #user-pass-section {
@@ -148,8 +150,7 @@ h2 {
   display:flex;
   flex-direction: column;
   justify-content:baseline;
-  /* align-items: center; */
-  width:90%;
+  /* width:90%; */
   row-gap: 0.75vh;
   label {
     font-size:large
@@ -169,8 +170,6 @@ input {
   color:#303633;
   border: none;
   border-radius: 5px;
-  width:27vw;
-  /* height:4vh; */
   padding:0.75vh;
 }
 label {
@@ -188,7 +187,7 @@ button {
 
 button:disabled, button:disabled:hover, #sign-up-btn:disabled, #sign-in-btn:disabled {
   color: #303633;
-  background-color: #eaeaea;
+  background-color: #dad9d9;
   cursor: not-allowed;
 }
 
@@ -206,6 +205,24 @@ a:hover, button:hover {
   margin-top:1vh;
 }
 
-#retype-err, #failed-signin-mesg {
+#retype-err{
   color:red;
+}
+
+.field-error {
+  color: #a32632;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.form-error {
+  color: #a32632;
+  background-color: #f5dfe1;
+  border: 1px solid #d9a4a9;
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  margin-bottom:1vh;
 }

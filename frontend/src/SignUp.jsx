@@ -10,6 +10,9 @@ function SignUp() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [retypedPassword, setRetypedPassword] = useState("");
+  const [error, setError] = useState("");
+
+
   const API_URL = "http://localhost:3000/api/users";
   let isValid = validator.isEmail(email) &&
     validator.isStrongPassword(password) &&
@@ -18,17 +21,21 @@ function SignUp() {
   
     function updateUsername(newUsername) {
         setUsername(newUsername);
-        document.getElementById('failed-signin-mesg').textContent = "";
+        setError("");
     }
 
     function updatePassword(newPass) {
         setPassword(newPass);
-        document.getElementById('failed-signin-mesg').textContent = "";
+        if(retyped && password && retyped != password){
+            setError("Passwords do not match");
+        } else {
+            setError("")
+        }
     }
 
     function updateEmail(newEmail) {
         setEmail(newEmail);
-        document.getElementById('failed-signin-mesg').textContent = "";
+        setError("");
     }
 
 
@@ -57,11 +64,10 @@ function SignUp() {
 
     if (!response.ok) {
         if(data.message.includes("duplicate")) {
-            document.getElementById('retype-err').textContent = "There is already an account with that username or email. Try again.";
+            setError("There is already an account with that username or email.");
         } else {
-            document.getElementById('retype-err').textContent = "There was an error. Try again.";
+            setError("There was an error. Try again.");
         }
-        throw new Error(data.message || "Signup failed");
     } else {
         navigate('/signup/prefs');
     }
@@ -70,9 +76,9 @@ function SignUp() {
     function checkPassword(retyped) {
         setRetypedPassword(retyped);
         if(retyped && password && retyped != password){
-            document.getElementById('retype-err').textContent = "Does not match original password.";
+            setError("Passwords do not match");
         } else {
-            document.getElementById('retype-err').textContent = "";
+            setError("")
         }
     }
 
@@ -80,31 +86,39 @@ function SignUp() {
     <div className='auth-box'>
         <div id='sign-up'>
             <h2>Sign Up</h2>
-            <div id='info-section'>
+            <form id='info-section' onSubmit={(e) => {
+                e.preventDefault();
+                signup(email, username.trim(), password);
+            }}>
                 <div id='new-username'>
-                    <label>username: </label>
+                    <label>Username </label>
                     <input type='text' value={username} onChange={(e)=>updateUsername(e.target.value)} placeholder='username here...'></input>
                 </div>
                 <div id='new-email'>
-                    <label>email: </label>
+                    <label>Email </label>
                     <input type='email' value={email} onChange={(e)=>updateEmail(e.target.value)}placeholder='user@example.com'></input>
                 </div>
                 <div id='new-password'>
-                    <label>password: </label>
+                    <label>Password </label>
                     <input type='password' value={password} onChange={(e)=>updatePassword(e.target.value)} placeholder='password here'></input>
+                    <label style={{fontSize:'10px'}}>At least 8 characters, including uppercase, lowercase, and a symbol.</label>   
                 </div>
                 <div id='new-password-retype'>
-                    <label>retype password: </label>
-                    <input type='password' value={retypedPassword} onChange={(e)=>checkPassword(e.target.value)} placeholder='password here'></input>      
+                    <label>Re-type password </label>
+                    <input type='password' value={retypedPassword} onChange={(e)=>checkPassword(e.target.value)} placeholder='password here'></input>   
                 </div>
-            </div>
-            <div className='footer'>
-                <label id='retype-err' ></label>
-                <button id='sign-up-btn' disabled = {!isValid} onClick={() => signup(email, username, password, retypedPassword)}>
-                        Sign Up
-                </button>
-                <div className='switch-pgs'>Already have an account? <NavLink className="link" to="/signin">Sign in here.</NavLink></div>
-            </div>
+                <div className='footer'>
+                    {error && (
+                    <div className="form-error" role="alert">
+                        {error}
+                    </div>
+                    )}
+                    <button id='sign-up-btn' type="submit" disabled = {!isValid}>
+                            Sign Up
+                    </button>
+                    <div className='switch-pgs'>Already have an account? <NavLink className="link" to="/signin">Sign in here.</NavLink></div>
+                </div>
+            </form>
         </div>
     </div>
   )

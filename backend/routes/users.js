@@ -22,7 +22,7 @@ module.exports = function (router) {
     var userIdRoute = router.route('/:id');
 
     // for userid, its req.params.id
-    userRoute.get(async function (req, res) {
+    router.get(userRoute, async function (req, res) {
         const filter = req.query.where
             ? JSON.parse(req.query.where)
             : {};
@@ -36,7 +36,7 @@ module.exports = function (router) {
         }
     });
 
-    userRoute.post(async function (req, res) {
+    router.post(userRoute, async function (req, res) {
         const {username,email, password} = req.body;
         // check for an existing user?
         // hash the password? or pass a hashed password
@@ -60,7 +60,7 @@ module.exports = function (router) {
         }
     });
 
-    signInRoute.post(async function (req, res) {
+    router.post(signInRoute, async function (req, res) {
         const { username, password } = req.body;
 
         try {
@@ -86,7 +86,7 @@ module.exports = function (router) {
         }
     });
 
-     userIdRoute.get(async function (req, res) {
+     router.get(userIdRoute, async function (req, res) {
         const userId = req.params.id;
         let query = User.findById(userId); 
         try {
@@ -102,23 +102,7 @@ module.exports = function (router) {
         }
     });
 
-    
-    userIdRoute.put(async function (req, res) {
-        const userId = req.params.id;
-        const query = User.findByIdAndUpdate(userId, req.body, { new: true, runValidators: true });
-        try {
-            const result = await query.exec();
-            if (!result) {
-                res.status(404).json({ message: "User not found" });
-            } else {
-                res.status(200).json({ message:"Ok", data: result});
-            }
-        } catch (err) {
-            res.status(500).json({message:err.message, data: err });
-        }
-    });
-
-     userIdRoute.delete(async function (req, res) {
+     router.delete(userIdRoute, async function (req, res) {
         const userId = req.params.id;
         const query = User.findByIdAndDelete(userId);
         try {
