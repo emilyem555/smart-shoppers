@@ -1,9 +1,11 @@
 
 import { useState, useEffect } from "react";
 import { useBudget } from "./BudgetContext.jsx";
+import { useNavigate } from "react-router-dom";
 import "./Profile.css";
 
-function Profile({ onLogout }) {
+function Profile() {
+  const navigate = useNavigate();
   const categories = [
     "Clothing",
     "Electronics",
@@ -92,17 +94,14 @@ function Profile({ onLogout }) {
   }
 
   async function handleLogout() {
-    if (typeof onLogout !== "function") {
-      return;
-    }
-
-    try {
-      await onLogout();
-      setShowLogout(false);
-    } catch (error) {
-      alert(error.message || "Could not log out.");
-    }
+  try {
+    await saved.logout();
+    setShowLogout(false);
+    navigate("/signin");
+  } catch (error) {
+    alert(error.message || "Could not log out.");
   }
+}
 
   if (saved.loading) {
     return <p>Loading profile...</p>;
@@ -230,14 +229,8 @@ function Profile({ onLogout }) {
           <button
             className="logout-button"
             onClick={() => setShowLogout(true)}
-            disabled={typeof onLogout !== "function"}
-            title={
-              typeof onLogout !== "function"
-                ? "Logout is not connected yet"
-                : ""
-            }
           >
-            Log out
+           Log out
           </button>
         )}
       </div>

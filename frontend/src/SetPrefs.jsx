@@ -47,24 +47,23 @@ function handleInterest(item) {
   }
 
   
-function handleSubmit() {
-  if (budget === "" || Number(budget) < 0) {
-    alert("Please enter a valid budget.");
-    return;
-  }
+async function handleSubmit() {
+    try {
+        if (!saved.isAuthenticated) {
+            throw new Error("Please sign in first.");
+        }
 
-  for (const value of Object.values(limits)) {
-    if (
-      value !== "" &&
-      (!Number.isInteger(Number(value)) || Number(value) < 0)
-    ) {
-      alert("Purchase limits must be whole numbers.");
-      return;
+        await saved.savePreferences(
+            budget,
+            limits,
+            interests
+        );
+
+        navigate("/explore");
+
+    } catch (error) {
+        alert(error.message);
     }
-  }
-
-  saved.savePreferences(budget, limits, interests);
-  navigate("/explore");
 }
 
   return (
@@ -134,9 +133,18 @@ function handleSubmit() {
           </div>
         </div>
         <div id="submit-section">
-          <button id="set-prefs" type="button" onClick={handleSubmit}>
-            Finish Signup
-          </button>
+         <button
+           id="set-prefs"
+           type="button"
+           onClick={handleSubmit}
+           disabled={saved.loading || !saved.isAuthenticated}
+         >
+          {saved.loading ? "Loading..." : "Finish Signup"}
+         </button>
+
+        {saved.error && (
+           <p role="alert">{saved.error}</p>
+         )}
         </div>
       </div>
     </div>

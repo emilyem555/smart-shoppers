@@ -1,4 +1,5 @@
 import './Auth.css';
+import { useBudget } from "./BudgetContext.jsx";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import validator from "validator";
@@ -7,11 +8,12 @@ function SignIn() {
     const [username, setUsername] = useState('');
     const [pass, setPass] = useState('');
     const [error, setError] = useState("");
+    const { setAuthSession } = useBudget();
 
     const navigate = useNavigate();
     const API_URL = "http://localhost:3000/api/users/signin";
 
-    let isValid = pass.trim() !== "" || username.trim() !== "";
+    let isValid = pass.trim() !== "" && username.trim() !== "";
 
     function updateUsername(newUsername) {
         setUsername(newUsername);
@@ -44,8 +46,9 @@ function SignIn() {
                 setError("Something went wrong. Please try again.");
             }
         } else {
-            navigate('/explore');
-        }
+           setAuthSession(data);
+           navigate('/explore');
+    }
 
         return data;
     }
