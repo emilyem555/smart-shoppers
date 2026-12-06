@@ -9,5 +9,5 @@ module.exports = function (app, router) {
   // app.use('/api/auth', require('./auth.js')(express.Router()));
   app.use("/api/users", require("./users.js")(express.Router()));
   app.use("/api/products", require("./products.js")(express.Router()));
-  // app.use('/api/wishlist', require('./wishlist.js')(express.Router()));
+  app.use("/api/wishlist", require("./wishlist.js")(express.Router()));
 };
