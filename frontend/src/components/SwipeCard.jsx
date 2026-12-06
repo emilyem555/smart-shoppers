@@ -79,14 +79,18 @@ export default function SwipeCard(props) {
     categoryStatus = 'bad';
   }
 
-  // recently bought badge
-  let recentStatus = 'good';
-  let recentLabel = 'Not bought recently';
-  let recentDetail = 'None in the last 30 days';
-  if (product.timesBoughtRecently > 0) {
-    recentStatus = 'bad';
-    recentLabel = 'Bought recently';
-    recentDetail = product.timesBoughtRecently + 'x in the last 30 days';
+  // recently bought badge (hidden for now until purchases tracked)
+  let recentBadge = null;
+  if (product.timesBoughtRecently !== null) {
+    let recentStatus = 'good';
+    let recentLabel = 'Not bought recently';
+    let recentDetail = 'None in the last 30 days';
+    if (product.timesBoughtRecently > 0) {
+      recentStatus = 'bad';
+      recentLabel = 'Bought recently';
+      recentDetail = product.timesBoughtRecently + 'x in the last 30 days';
+    }
+    recentBadge = <Badge status={recentStatus} label={recentLabel} detail={recentDetail} />;
   }
 
   let imageArea = <div className={styles.image} />;
@@ -121,7 +125,7 @@ export default function SwipeCard(props) {
           <div className={styles.badgeRow}>
             <Badge status={budgetStatus} label={budgetLabel} detail={budgetDetail} />
             <Badge status={categoryStatus} label="Category" detail={product.category} />
-            <Badge status={recentStatus} label={recentLabel} detail={recentDetail} />
+            {recentBadge}
           </div>
         </div>
       </Card>
