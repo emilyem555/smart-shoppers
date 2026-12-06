@@ -7,6 +7,8 @@
 // and https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live
 // event.repeat/preventDefault from w3c and mdn: https://w3c.github.io/uievents/#dom-keyboardevent-repeat 
 // and https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault
+// useEffect modeled off of BudgetContext and claude assistance
+// fetch with headers/method and response.ok check from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
 // claude assistance for code structure/high level ideas
 
 import { useState, useEffect } from 'react';
@@ -15,25 +17,87 @@ import FilterChips from '../components/FilterChips';
 import SwipeCard from '../components/SwipeCard';
 import Button from '../components/Button';
 import styles from './Wishlist.module.css';
+import { useBudget } from '../BudgetContext';
+import { analyzeAffordability } from '../affordability';
 
-// fake data until the wishlist API is connected, REMOVE LATER
-const SAMPLE_PRODUCTS = [
-  { id: '1', name: 'Denim Jacket', price: 160, category: 'Clothing', image: '', withinBudget: true, budgetLeft: 15, categoryMatch: true, timesBoughtRecently: 2 },
-  { id: '2', name: 'Running Shoes', price: 95, category: 'Shoes', image: '', withinBudget: true, budgetLeft: 80, categoryMatch: true, timesBoughtRecently: 0 },
-  { id: '3', name: 'Desk Lamp', price: 240, category: 'Home', image: '', withinBudget: false, budgetLeft: -65, categoryMatch: false, timesBoughtRecently: 0 },
-];
+// // fake data until the wishlist API is connected, REMOVE LATER
+// const SAMPLE_PRODUCTS = [
+//   { id: '1', name: 'Denim Jacket', price: 160, category: 'Clothing', image: '', withinBudget: true, budgetLeft: 15, categoryMatch: true, timesBoughtRecently: 2 },
+//   { id: '2', name: 'Running Shoes', price: 95, category: 'Shoes', image: '', withinBudget: true, budgetLeft: 80, categoryMatch: true, timesBoughtRecently: 0 },
+//   { id: '3', name: 'Desk Lamp', price: 240, category: 'Home', image: '', withinBudget: false, budgetLeft: -65, categoryMatch: false, timesBoughtRecently: 0 },
+// ];
+
+const API_URL = 'http://localhost:3000/api/wishlist';
 
 const FILTER_OPTIONS = ['All', 'Needs a Look', 'Within my Budget'];
 
 export default function Wishlist() {
-  const [products, setProducts] = useState(SAMPLE_PRODUCTS);
+  const { accessToken, budget, limits, interests } = useBudget(); //from budgetcontext
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [currIndex, setCurrIndex] = useState(0);
   const [filter, setFilter] = useState('All');
   const [view, setView] = useState('swipe');
 
+  // get user's wishlist from the backend
+  useEffect(() => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+
+    let ignore = false;
+    setLoading(true);
+    setError('');
+
+    async function fetchWishlist() {
+      try {
+        const res = await fetch(API_URL, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          throw new Error(result.message);
+        }
+        if (!ignore) {
+          setProducts(result.data);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message);
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchWishlist();
+
+    return () => {
+      ignore = true;
+    };
+  }, [accessToken]);
+
   // products matching selected filter
   const filteredProducts = [];
-  for (const product of products) {
+  for (const item of products) {
+    // budget/category info for this item, monthlySpent 0 until purchases are tracked
+    const affordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: 0 });
+    const product = {
+      id: item._id,
+      name: item.name,
+      price: item.price,
+      image: item.image,
+      category: item.category,
+      withinBudget: affordability.withinBudget,
+      budgetLeft: affordability.budgetLeft,
+      categoryMatch: affordability.categoryMatch,
+      timesBoughtRecently: affordability.timesBoughtRecently,
+    };
+
     if (filter === 'All') {
       filteredProducts.push(product);
     } else if (filter === 'Within my Budget' && product.withinBudget) {
@@ -55,18 +119,33 @@ export default function Wishlist() {
     setCurrIndex(currIndex + 1);
   }
 
-  function handleRemove() {
+  async function handleRemove() {
     if (!currProduct) {
       return;
     }
-    // TODO: DELETE /api/wishlist/:id
-    const updatedProducts = [];
-    for (const product of products) {
-      if (product.id !== currProduct.id) {
-        updatedProducts.push(product);
+    try {
+      const res = await fetch(`${API_URL}/${currProduct.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        throw new Error(result.message);
       }
+      // only remove locally once backend deleted this prod
+      const updatedProducts = [];
+      for (const product of products) {
+        if (product._id !== currProduct.id) {
+          updatedProducts.push(product);
+        }
+      }
+      setProducts(updatedProducts);
+      setError('');
+    } catch (err) {
+      setError(err.message);
     }
-    setProducts(updatedProducts);
   }
 
   function handleFilterSelect(option) {
@@ -111,7 +190,13 @@ export default function Wishlist() {
 
   // swipe card, all done message, or View All 
   let mainArea;
-  if (view === 'all') {
+  if (!accessToken) {
+    mainArea = <p>Sign in to see your wishlist</p>;
+  } else if (loading) {
+    mainArea = <p>Loading...</p>;
+  } else if (products.length === 0) {
+    mainArea = <p>Your wishlist is empty, add items from Explore!</p>;
+  } else if (view === 'all') {
     mainArea = <p>View All Items coming soon</p>;
   } else if (currProduct) {
     mainArea = (
@@ -141,6 +226,7 @@ export default function Wishlist() {
       <FilterChips options={FILTER_OPTIONS} selected={filter} onSelect={handleFilterSelect} />
 
       <div className={styles.main}>{mainArea}</div>
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }
