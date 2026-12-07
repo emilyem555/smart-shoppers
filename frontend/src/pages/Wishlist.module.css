@@ -5,7 +5,7 @@
 .wishlist {
   max-width: 1088px;
   margin: 0 auto;
-  padding: 78px 24px 48px;
+  padding: 0 24px 48px;
 }
 
 .wishlist h2 {
@@ -33,6 +33,9 @@
   color: var(--color-dark);
   background-color: transparent;
   cursor: pointer;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
 }
 
 .toggle .selected {
@@ -61,4 +64,91 @@
   display: flex;
   gap: 17px;
   margin-top: 38px;
+}
+
+/* View All Items */
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+.productCard {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+.productImage {
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.productDetails {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.productDetails h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.productDetails p {
+  margin: 0;
+}
+
+.removeButton {
+  background: var(--bg);
+  color: var(--error);
+  border: 1px solid var(--error);
+  border-radius: var(--radius);
+  padding: 5px 15px;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.removeButton:hover {
+  background: var(--error);
+  color: white;
+}
+
+/* Responsive View All */
+
+@media (max-width: 900px) {
+  .gallery {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .productCard {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .productImage {
+    width: 60%;
+  }
+
+  .productDetails {
+    width: 100%;
+  }
+
+  .toggle button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
 }

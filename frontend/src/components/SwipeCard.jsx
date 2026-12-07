@@ -73,20 +73,54 @@ export default function SwipeCard(props) {
     budgetDetail = '$' + Math.abs(product.budgetLeft) + ' over';
   }
 
-  // categiry badge
+  // interests badge
   let categoryStatus = 'good';
+  let categoryLabel = 'Matches Interests';
   if (!product.categoryMatch) {
     categoryStatus = 'bad';
+    categoryLabel = 'Outside Interests';
   }
 
-  // recently bought badge
-  let recentStatus = 'good';
-  let recentLabel = 'Not bought recently';
-  let recentDetail = 'None in the last 30 days';
-  if (product.timesBoughtRecently > 0) {
-    recentStatus = 'bad';
-    recentLabel = 'Bought recently';
-    recentDetail = product.timesBoughtRecently + 'x in the last 30 days';
+  // recently bought badge (hidden for now until purchases tracked)
+  let recentBadge = null;
+  if (product.timesBoughtRecently !== null) {
+    let recentStatus = 'good';
+    let recentLabel = 'Not bought recently';
+    let recentDetail = 'None in the last 30 days';
+    if (product.timesBoughtRecently > 0) {
+      recentStatus = 'bad';
+      recentLabel = 'Bought recently';
+      recentDetail = product.timesBoughtRecently + 'x in the last 30 days';
+    }
+    recentBadge = <Badge status={recentStatus} label={recentLabel} detail={recentDetail} />;
+  }
+
+
+  // time on wishlist badge, from when the item was added
+  // claude assistance for this part
+  let timeBadge = null;
+  if (product.id) {
+    // first 8 hex characters of a MongoDB id are seconds it was created
+    const seconds = parseInt(product.id.substring(0, 8), 16);
+    const createdAt = new Date(seconds * 1000);
+    const diffMs = new Date() - createdAt;
+    const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    let timeDetail = 'Added ' + daysOnList + ' days ago';
+    if (daysOnList < 1) {
+      timeDetail = 'Added today';
+    } else if (daysOnList === 1) {
+      timeDetail = 'Added 1 day ago';
+    }
+
+    let timeStatus = 'good';
+    let timeLabel = 'Considered Purchase';
+    if (daysOnList < 7) {
+      timeStatus = 'bad';
+      timeLabel = 'Recently Added';
+    }
+
+    timeBadge = <Badge status={timeStatus} label={timeLabel} detail={timeDetail} />;
   }
 
   let imageArea = <div className={styles.image} />;
@@ -120,8 +154,9 @@ export default function SwipeCard(props) {
 
           <div className={styles.badgeRow}>
             <Badge status={budgetStatus} label={budgetLabel} detail={budgetDetail} />
-            <Badge status={categoryStatus} label="Category" detail={product.category} />
-            <Badge status={recentStatus} label={recentLabel} detail={recentDetail} />
+            <Badge status={categoryStatus} label={categoryLabel} detail={product.category} />    
+            {recentBadge}
+            {timeBadge}
           </div>
         </div>
       </Card>
