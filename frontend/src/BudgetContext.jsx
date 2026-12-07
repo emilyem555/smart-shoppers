@@ -3,7 +3,8 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect
+  useEffect,
+  useCallback
 } from "react";
 
 const BudgetContext = createContext();
@@ -53,7 +54,12 @@ function loadSession() {
   return null;
 }
 
-async function requestPreferences(userId, token, options = {}) {
+async function requestPreferences(
+  userId,
+  token,
+  options = {},
+  onUnauthorized
+) {
   const response = await fetch(
     `${API_URL}/api/users/${encodeURIComponent(userId)}/preferences`,
     {
@@ -64,6 +70,11 @@ async function requestPreferences(userId, token, options = {}) {
       }
     }
   );
+
+  if (response.status === 401) {
+    onUnauthorized?.(token);
+    throw new Error("Please sign in again");
+  }
 
   const result = await response.json();
 
@@ -116,6 +127,9 @@ export function BudgetProvider({ children }) {
 
   const [session, setSession] = useState(loadSession);
 
+  const [sessionExpired, setSessionExpired] =
+    useState(false);
+
   const [localPreferences, setLocalPreferences] =
     useState(loadLocalPreferences);
 
@@ -141,6 +155,7 @@ export function BudgetProvider({ children }) {
       JSON.stringify(newSession)
     );
 
+    setSessionExpired(false);
     setSession(newSession);
   }
 
@@ -157,6 +172,7 @@ export function BudgetProvider({ children }) {
     sessionStorage.removeItem("shoppingSession");
 
     setSession(null);
+    setSessionExpired(false);
 
     setRemote({
       session: null,
@@ -165,6 +181,25 @@ export function BudgetProvider({ children }) {
       error: ""
     });
   }
+
+  const handleUnauthorized = useCallback((token) => {
+    if (!token || loadSession()?.accessToken !== token) {
+      return;
+    }
+
+    sessionStorage.removeItem("shoppingSession");
+
+    setSession(null);
+
+    setRemote({
+      session: null,
+      user: null,
+      loading: false,
+      error: ""
+    });
+
+    setSessionExpired(true);
+  }, []);
 
   useEffect(() => {
 
@@ -195,10 +230,14 @@ export function BudgetProvider({ children }) {
           session.accessToken,
           {
             signal: controller.signal
-          }
+          },
+          handleUnauthorized
         );
 
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          loadSession()?.accessToken === session.accessToken
+        ) {
           setRemote({
             session,
             user,
@@ -208,7 +247,10 @@ export function BudgetProvider({ children }) {
         }
 
       } catch (error) {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          loadSession()?.accessToken === session.accessToken
+        ) {
           setRemote({
             session,
             user: null,
@@ -223,7 +265,7 @@ export function BudgetProvider({ children }) {
 
     return () => controller.abort();
 
-  }, [session]);
+  }, [session, handleUnauthorized]);
 
   async function savePreferences(
     newBudget,
@@ -262,7 +304,8 @@ export function BudgetProvider({ children }) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify(preferences)
-      }
+      },
+      handleUnauthorized
     );
 
     setRemote(previous => {
@@ -334,7 +377,13 @@ export function BudgetProvider({ children }) {
 
         logout,
 
-        savePreferences
+        savePreferences,
+
+        sessionExpired,
+
+        setSessionExpired,
+
+        handleUnauthorized
       }}
     >
       {children}
