@@ -33,6 +33,7 @@ const FILTER_OPTIONS = ['All', 'Needs a Look', 'Within my Budget'];
 
 export default function Wishlist() {
   const { accessToken, budget, limits, interests } = useBudget(); //from budgetcontext
+  const [keptTotal, setKeptTotal] = useState(0);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -84,8 +85,9 @@ export default function Wishlist() {
   // products matching selected filter
   const filteredProducts = [];
   for (const item of products) {
-    // budget/category info for this item, monthlySpent 0 until purchases are tracked
-    const affordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: 0 });
+    // filters use just this item, badges use budget left if kept on top of items already kept
+    const filterAffordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: 0 });
+    const affordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: keptTotal });
     const product = {
       id: item._id,
       name: item.name,
@@ -100,10 +102,10 @@ export default function Wishlist() {
 
     if (filter === 'All') {
       filteredProducts.push(product);
-    } else if (filter === 'Within my Budget' && product.withinBudget) {
+    } else if (filter === 'Within my Budget' && filterAffordability.withinBudget) {
       filteredProducts.push(product);
     } else if (filter === 'Needs a Look') {
-      if (!product.withinBudget || !product.categoryMatch || product.timesBoughtRecently > 0) {
+      if (!filterAffordability.withinBudget || !product.categoryMatch || product.timesBoughtRecently > 0) {
         filteredProducts.push(product);
       }
     }
@@ -115,7 +117,7 @@ export default function Wishlist() {
     if (!currProduct) {
       return;
     }
-    // TODO: save keep decision to the backend
+    setKeptTotal(keptTotal + currProduct.price);
     setCurrIndex(currIndex + 1);
   }
 
@@ -151,6 +153,7 @@ export default function Wishlist() {
   function handleFilterSelect(option) {
     setFilter(option);
     setCurrIndex(0);
+    setKeptTotal(0);
   }
 
   // left/right arrow keys work the same as the buttons
