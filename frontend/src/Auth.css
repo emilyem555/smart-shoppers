@@ -4,7 +4,7 @@
   margin-top:5vh;
   padding:1vh;
 }
-h2 {
+.auth-box h2 {
   color:#303633;
   font-weight: bold;
   font-size: xx-large;
@@ -27,6 +27,12 @@ h2 {
   margin-top: 15px;
 }
 
+#prefs-box .interest.selected {
+  background-color: #575b73;
+  color: white;
+}
+
+
 #prefs-box .interest {
   width: 100%;
   height: 50px;
@@ -34,6 +40,9 @@ h2 {
   border-radius: 25px;
   font-size: 14px;
   white-space: nowrap;
+  background-color: #f4f4f4;
+  color: black;
+  border: none;
 }
 
 #prefs-box {
@@ -222,18 +231,18 @@ h2 {
   row-gap: 0.25vh;
   width:100%
 }
-input, select {
+.auth-box input, .auth-box select {
   background-color: white;
   color:#303633;
   border: none;
   border-radius: 5px;
   padding:0.75vh;
 }
-label {
+.auth-box label {
   font-size: medium;
 }
 
-button {
+.auth-box button {
   background-color: #575C75;
   height:6vh;
   border:none;
