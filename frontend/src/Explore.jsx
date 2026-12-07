@@ -1,9 +1,46 @@
 import { useState, useEffect } from "react";
 import "./Explore.css";
+import { useBudget } from "./BudgetContext";
+import { analyzeAffordability } from "./affordability";
+import FilterChips from "./components/FilterChips";
+import Badge from "./components/Badge";
+import Card from "./components/Card";
 
-function ProductCard({ product, onClick }) {
+// Match API categories to backend Categories
+const categoryMap = {
+  "mens-shirts": "Clothing",
+  "womens-dresses": "Clothing",
+  "womens-tops": "Clothing",
+  smartphones: "Electronics",
+  laptops: "Electronics",
+  tablets: "Electronics",
+  "mobile-accessories": "Electronics",
+  furniture: "Home",
+  "home-decoration": "Home",
+  "kitchen-accessories": "Home",
+  groceries: "Food & Drink",
+  "sports-accessories": "Sports",
+  beauty: "Beauty",
+  fragrances: "Beauty",
+  "skin-care": "Beauty",
+  "mens-shoes": "Shoes",
+  "womens-shoes": "Shoes",
+  "mens-watches": "Accessories",
+  "womens-watches": "Accessories",
+  "womens-bags": "Accessories",
+  "womens-jewellery": "Accessories",
+  sunglasses: "Accessories",
+};
+
+function ProductCard({
+  product,
+  onClick,
+  onAddToWishlist,
+  isAdded,
+  affordability,
+}) {
   return (
-    <div className="explore-product-card" onClick={onClick}>
+    <Card className="explore-product-card" onClick={onClick}>
       <img
         className="explore-product-image"
         src={product.thumbnail}
@@ -15,15 +52,29 @@ function ProductCard({ product, onClick }) {
         <p>Cost: {product.price}</p>
 
         <div className="explore-product-actions">
-          <button>Add to Wishlist</button>
-          <span>Within Budget</span>
+          <button
+            disabled={isAdded}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAddToWishlist(product);
+            }}
+          >
+            {isAdded ? "✓ Added to Wishlist" : "Add to Wishlist"}
+          </button>
+          <span
+            className={
+              affordability.withinBudget ? "within-budget" : "out-of-budget"
+            }
+          >
+            {affordability.withinBudget ? "Within Budget" : "Out of Budget"}
+          </span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
-function ProductModal({ product, onClose }) {
+function ProductModal({ product, onClose, affordability }) {
   return (
     <div className="explore-modal-overlay">
       <div className="explore-modal">
@@ -39,9 +90,25 @@ function ProductModal({ product, onClose }) {
         <p>{product.description}</p>
 
         <div className="explore-modal-stats">
-          <div>Within Budget</div>
-          <div>Category: {product.category}</div>
-          <div>Bought Recently</div>
+          <Badge
+            status={affordability.withinBudget ? "good" : "bad"}
+            label={
+              affordability.withinBudget ? "Within Budget" : "Out of Budget"
+            }
+            detail={`$${Math.abs(affordability.budgetLeft).toFixed(2)} ${
+              affordability.withinBudget ? "remaining" : "over budget"
+            }`}
+          />
+
+          <Badge
+            status={affordability.categoryMatch ? "good" : "bad"}
+            label={
+              affordability.categoryMatch
+                ? "Matches Interests"
+                : "Outside Interests"
+            }
+            detail={categoryMap[product.category] || product.category}
+          />
         </div>
       </div>
     </div>
@@ -49,6 +116,9 @@ function ProductModal({ product, onClose }) {
 }
 
 function Explore() {
+  // Get User Data
+  const { budget, limits, interests, username, accessToken } = useBudget();
+
   // Product info
   const [products, setProducts] = useState([]);
 
@@ -59,7 +129,7 @@ function Explore() {
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   // Filter search results
-  const [activeFilter, setActiveFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState(null);
 
   // Fetch data from API
   useEffect(() => {
@@ -72,29 +142,167 @@ function Explore() {
       .catch((error) => console.error(error));
   }, []);
 
+  // Wishlist
+  const [wishlist, setWishlist] = useState([]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+
+    fetch("http://localhost:3000/api/wishlist", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch wishlist");
+        }
+        return res.json();
+      })
+      .then((result) => setWishlist(result.data))
+      .catch((error) => console.error(error));
+  }, [accessToken]);
+
+  // Calculate planned spending
+  const wishlistTotal = wishlist.reduce((total, item) => total + item.price, 0);
+
+  // Calculate remaining budget
+  const remainingBudget = budget - wishlistTotal;
+
+  // Calculate budget percent
+  const budgetPercentage = budget > 0 ? (wishlistTotal / budget) * 100 : 0;
+
+  // Check Within Budget
+  function getAffordability(product) {
+    const savedItem = wishlist.find((item) => item.productId === product.id);
+
+    return analyzeAffordability(
+      {
+        ...product,
+        category: categoryMap[product.category] || product.category,
+      },
+      { budget, limits, interests },
+      {
+        monthlySpent: wishlistTotal - (savedItem ? savedItem.price : 0),
+      },
+    );
+  }
+
   // Filter products
-  const filteredProducts = products.filter((product) =>
+  let filteredProducts = products.filter((product) =>
     product.title.toLowerCase().includes(search.toLowerCase()),
   );
 
+  // Filter products: Price
   if (activeFilter == "By Price") {
     filteredProducts.sort((a, b) => a.price - b.price);
   }
+
+  // Filter products: My Purchase Interests
+  if (
+    activeFilter === "My Purchase Interests" ||
+    (activeFilter === null && search.trim() === "")
+  ) {
+    filteredProducts = filteredProducts.filter((product) =>
+      interests.includes(categoryMap[product.category]),
+    );
+  }
+
+  // Filter products: Within Dudget Only
+  if (activeFilter === "Within Budget") {
+    filteredProducts = filteredProducts.filter(
+      (product) => getAffordability(product).withinBudget,
+    );
+  }
+
+  // Toast notification
+  const [notification, setNotification] = useState("");
+
+  useEffect(() => {
+    if (!notification) return;
+
+    const timer = setTimeout(() => {
+      setNotification("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [notification]);
+
+  // Add to Wishlist
+  async function handleAddToWishlist(product) {
+    try {
+      const res = await fetch("http://localhost:3000/api/wishlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          productId: product.id,
+          name: product.title,
+          price: product.price,
+          image: product.thumbnail,
+          category: categoryMap[product.category] || product.category,
+        }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.message);
+      }
+
+      setWishlist((prev) => [...prev, result.data]);
+
+      setNotification("Item added to wishlist!");
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
   return (
     <div className="page-container explore">
+      {notification && (
+        <div className="explore-notification" role="status">
+          {notification}
+        </div>
+      )}
       <div className="explore-header">
         <div className="explore-header-left">
-          <h1>Explore Page For You</h1>
-          <p>Find products that fit your shopping preferences</p>
+          <h1>Hi {username}!</h1>
+          <p>We found products you may like based on your preferences</p>
         </div>
         <div className="explore-header-right">
-          <div className="explore-stat">
-            <p>Budget This Month</p>
-            <p>F:650</p>
+          <div className="explore-budget-section">
+            <h3>Monthly Budget</h3>
+
+            <div className="budget-amount">
+              ${wishlistTotal.toFixed(2)} / ${budget}
+            </div>
+
+            <div className="budget-progress">
+              <div
+                className="budget-progress-fill"
+                style={{
+                  width: `${Math.min(budgetPercentage, 100)}%`,
+                  backgroundColor:
+                    remainingBudget < 0 ? "var(--error)" : "var(--success)",
+                }}
+              />
+            </div>
+
+            <div className="budget-progress-label">
+              <span>
+                ${Math.abs(remainingBudget).toFixed(2)}
+                {remainingBudget < 0 ? " over budget" : " remaining"}
+              </span>
+            </div>
           </div>
+
           <div className="explore-stat">
             <p>Wishlist</p>
-            <p>F:8 Items</p>
+            <h2>{wishlist.length}</h2>
+            <p>Items</p>
           </div>
         </div>
       </div>
@@ -105,32 +313,27 @@ function Explore() {
           id="explore-search"
           placeholder="Search for products..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+          }}
         />
       </div>
       <div className="explore-filters">
         <h2>Filter Recommendations</h2>
-        <div className="explore-filter-options">
-          <button
-            className="explore-filter-option"
-            onClick={() => setActiveFilter("All")}
-          >
-            {" "}
-            All{" "}
-          </button>
-          <button
-            className="explore-filter-option"
-            onClick={() => setActiveFilter("By Price")}
-          >
-            {" "}
-            By Price{" "}
-          </button>
-          <button className="explore-filter-option"> Within Budget </button>
-          <button className="explore-filter-option">
-            {" "}
-            My Purchase Intrests{" "}
-          </button>
-        </div>
+
+        <FilterChips
+          options={[
+            "My Purchase Interests",
+            "By Price",
+            "Within Budget",
+            "All",
+          ]}
+          selected={
+            activeFilter ||
+            (search.trim() === "" ? "My Purchase Interests" : "All")
+          }
+          onSelect={setActiveFilter}
+        />
       </div>
 
       <div className="explore-product-gallery">
@@ -139,6 +342,9 @@ function Explore() {
             key={product.id}
             product={product}
             onClick={() => setSelectedProduct(product)}
+            onAddToWishlist={handleAddToWishlist}
+            isAdded={wishlist.some((item) => item.productId === product.id)}
+            affordability={getAffordability(product)}
           />
         ))}
       </div>
@@ -146,6 +352,7 @@ function Explore() {
         <ProductModal
           product={selectedProduct}
           onClose={() => setSelectedProduct(null)}
+          affordability={getAffordability(selectedProduct)}
         />
       )}
     </div>
