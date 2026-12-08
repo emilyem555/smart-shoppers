@@ -78,12 +78,12 @@
 .productCard {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 24px;
+  gap: 16px;
+  padding: 16px;
 }
 
 .productImage {
-  width: 30%;
+  width: 20%;
   aspect-ratio: 1 / 1;
   object-fit: contain;
   flex-shrink: 0;
@@ -109,8 +109,8 @@
 
 .removeButton {
   background: var(--bg);
-  color: var(--error);
-  border: 1px solid var(--error);
+  color: var(--color-remove);
+  border: 1px solid var(--color-remove);
   border-radius: var(--radius);
   padding: 5px 15px;
   width: auto;
@@ -120,8 +120,34 @@
 }
 
 .removeButton:hover {
-  background: var(--error);
+  background: var(--color-remove);
   color: white;
+}
+
+.interestText {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.productBadges {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+}
+
+.productBadges > div {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 6px;
+}
+
+.productBadges > div p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding-left: 0;
 }
 
 /* Responsive View All */
@@ -145,6 +171,10 @@
 
   .productDetails {
     width: 100%;
+  }
+
+  .productBadges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .toggle button {
