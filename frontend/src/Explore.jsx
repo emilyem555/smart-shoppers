@@ -132,7 +132,7 @@ function ProductModal({ product, onClose, affordability, savedItem }) {
               affordability.withinBudget ? "Within Budget" : "Outside Budget"
             }
             detail={`$${Math.abs(affordability.budgetLeft).toFixed(2)} ${
-              affordability.withinBudget ? "remaining" : "over budget"
+              affordability.withinBudget ? "left" : "over"
             }`}
           />
           <Badge

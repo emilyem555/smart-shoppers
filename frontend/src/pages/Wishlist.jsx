@@ -58,13 +58,15 @@ function WishlistProductCard({ product, onRemove }) {
       <div className={styles.productDetails}>
         <h2>{product.name}</h2>
         <p>${product.price.toFixed(2)}</p>
-        <p className={styles.interestText}>
-          {product.categoryMatch ? "Matches Interests" : "Outside Interests"}
-          {" · "}
-          {product.category}
-        </p>
-
         <div className={styles.productBadges}>
+          <Badge
+            status={product.categoryMatch ? "good" : "bad"}
+            label={
+              product.categoryMatch ? "Matches Interests" : "Outside Interests"
+            }
+            detail={product.category}
+          />
+
           <Badge
             status={product.withinBudget ? "good" : "bad"}
             label={product.withinBudget ? "Within Budget" : "Outside Budget"}

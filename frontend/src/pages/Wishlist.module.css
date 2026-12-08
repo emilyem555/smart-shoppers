@@ -83,7 +83,7 @@
 }
 
 .productImage {
-  width: 25%;
+  width: 20%;
   aspect-ratio: 1 / 1;
   object-fit: contain;
   flex-shrink: 0;
@@ -131,14 +131,23 @@
 
 .productBadges {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
   width: 100%;
 }
 
 .productBadges > div {
-  flex: 1 1 120px;
+  flex: 1;
   min-width: 0;
+  width: auto;
+  padding: 6px;
+}
+
+.productBadges > div p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding-left: 0;
 }
 
 /* Responsive View All */
@@ -162,6 +171,10 @@
 
   .productDetails {
     width: 100%;
+  }
+
+  .productBadges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .toggle button {
