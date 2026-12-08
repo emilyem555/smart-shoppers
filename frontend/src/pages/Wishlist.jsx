@@ -159,6 +159,12 @@ export default function Wishlist() {
       { monthlySpent: keptTotal },
     );
 
+    // days on wishlist, same the time badge in SwipeCard
+    const seconds = parseInt(item._id.substring(0, 8), 16);
+    const createdAt = new Date(seconds * 1000);
+    const diffMs = new Date() - createdAt;
+    const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
     const product = {
       id: item._id,
       name: item.name,
@@ -182,7 +188,8 @@ export default function Wishlist() {
       if (
         !filterAffordability.withinBudget ||
         !product.categoryMatch ||
-        product.timesBoughtRecently > 0
+        product.timesBoughtRecently > 0 ||
+        daysOnList < 7
       ) {
         filteredProducts.push(product);
       }
