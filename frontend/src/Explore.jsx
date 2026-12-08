@@ -7,6 +7,8 @@ import Badge from "./components/Badge";
 import Card from "./components/Card";
 import checkCircle from "./assets/check-circle.svg";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
 // Match API categories to backend Categories
 const categoryMap = {
   "mens-shirts": "Clothing",
@@ -169,7 +171,7 @@ function Explore() {
 
   // Fetch data from API
   useEffect(() => {
-    fetch("http://localhost:3000/api/products")
+    fetch(`${API_URL}/api/products`)
       .then((response) => response.json())
       .then((data) => {
         // Get product data from API
@@ -184,7 +186,7 @@ function Explore() {
   useEffect(() => {
     if (!accessToken) return;
 
-    fetch("http://localhost:3000/api/wishlist", {
+    fetch(`${API_URL}/api/wishlist`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -267,7 +269,7 @@ function Explore() {
   // Add to Wishlist
   async function handleAddToWishlist(product) {
     try {
-      const res = await fetch("http://localhost:3000/api/wishlist", {
+      const res = await fetch(`${API_URL}/api/wishlist`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
