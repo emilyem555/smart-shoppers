@@ -153,7 +153,7 @@ function Profile() {
           />
         </div>
 
-        <div className="profile-section">
+        {/* <div className="profile-section">
           <h3>Max Purchases (Per Month)</h3>
 
           <div className="purchase-limit">
@@ -179,7 +179,7 @@ function Profile() {
               onChange={handleLimitChange}
             />
           </div>
-        </div>
+        </div> */}
 
         <div className="profile-section">
           <div className="interests-header">

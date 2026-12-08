@@ -108,7 +108,7 @@ async function handleSubmit() {
           />
         </div>
 
-        <div id="limit-section" className="profile-section">
+        {/* <div id="limit-section" className="profile-section">
           <h3>Max Purchases (Per Month)</h3>
 
           {limitRows.map((row, index) => (
@@ -166,7 +166,7 @@ async function handleSubmit() {
                   disabled={limitRows.length >= categories.length}>
                   Add Limit
           </button>
-        </div>
+        </div> */}
 
         <div id="set-interests" className="profile-section">
           <div className="interests-header">
