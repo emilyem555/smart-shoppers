@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useBudget } from "./BudgetContext.jsx";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +5,7 @@ import "./Profile.css";
 
 function Profile() {
   const navigate = useNavigate();
+
   const categories = [
     "Clothing",
     "Electronics",
@@ -23,6 +23,7 @@ function Profile() {
   const [saving, setSaving] = useState(false);
 
   const saved = useBudget();
+  const isAuthenticated = saved.isAuthenticated;
 
   const [budget, setBudget] = useState(saved.budget);
   const [limits, setLimits] = useState(saved.limits);
@@ -93,15 +94,23 @@ function Profile() {
     setEditing(false);
   }
 
-  async function handleLogout() {
-  try {
-    await saved.logout();
-    setShowLogout(false);
-    navigate("/signin");
-  } catch (error) {
-    alert(error.message || "Could not log out.");
+  function handleAuthClick() {
+    if (isAuthenticated) {
+      setShowLogout(true);
+    } else {
+      navigate("/signin");
+    }
   }
-}
+
+  async function handleLogout() {
+    try {
+      await saved.logout();
+      setShowLogout(false);
+      navigate("/signin");
+    } catch (error) {
+      alert(error.message || "Could not log out.");
+    }
+  }
 
   if (saved.loading) {
     return <p>Loading profile...</p>;
@@ -228,9 +237,9 @@ function Profile() {
         ) : (
           <button
             className="logout-button"
-            onClick={() => setShowLogout(true)}
+            onClick={handleAuthClick}
           >
-           Log out
+            {isAuthenticated ? "Log out" : "Log in"}
           </button>
         )}
       </div>
