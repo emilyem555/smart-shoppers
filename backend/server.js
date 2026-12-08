@@ -1,29 +1,33 @@
 //server set up adapted MP3
 
-var express = require('express'),
-    router = express.Router(),
-    mongoose = require('mongoose');
-    cors = require('cors');
+var express = require("express"),
+  router = express.Router(),
+  mongoose = require("mongoose");
+cors = require("cors");
 
-require('dotenv').config();
+require("dotenv").config();
 
 var app = express();
 
-app.use(cors({
+app.use(
+  cors({
     origin: [
-        "http://localhost:5173",
-        "http://localhost:5174"
-    ]
-}));
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "https://cs-smart-shoppers.onrender.com",
+    ],
+  }),
+);
 var port = process.env.PORT || 3000;
 
-mongoose.connect(process.env.MONGODB_URI).catch(function (err) { console.error('MongoDB connection error:', err.message); });
-
+mongoose.connect(process.env.MONGODB_URI).catch(function (err) {
+  console.error("MongoDB connection error:", err.message);
+});
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-require('./routes')(app, router);
+require("./routes")(app, router);
 
 app.listen(port);
-console.log('Server running on port ' + port);
+console.log("Server running on port " + port);
