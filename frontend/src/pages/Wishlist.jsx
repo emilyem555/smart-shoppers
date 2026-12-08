@@ -29,7 +29,7 @@ import Badge from "../components/Badge";
 //   { id: '3', name: 'Desk Lamp', price: 240, category: 'Home', image: '', withinBudget: false, budgetLeft: -65, categoryMatch: false, timesBoughtRecently: 0 },
 // ];
 
-const API_URL = "http://localhost:3000/api/wishlist";
+const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:3000"}/api/wishlist`;
 
 const FILTER_OPTIONS = ["All", "Needs a Look", "Within my Budget"];
 
