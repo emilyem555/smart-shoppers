@@ -34,6 +34,19 @@ const API_URL = "http://localhost:3000/api/wishlist";
 const FILTER_OPTIONS = ["All", "Needs a Look", "Within my Budget"];
 
 function WishlistProductCard({ product, onRemove }) {
+  // Time on wishlist (adapted from SwipeCard)
+  const seconds = parseInt(product.id.substring(0, 8), 16);
+  const createdAt = new Date(seconds * 1000);
+  const diffMs = new Date() - createdAt;
+  const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  let timeDetail = "Added " + daysOnList + " days ago";
+
+  if (daysOnList < 1) {
+    timeDetail = "Added today";
+  } else if (daysOnList === 1) {
+    timeDetail = "Added 1 day ago";
+  }
   return (
     <Card className={styles.productCard}>
       <img
@@ -45,12 +58,27 @@ function WishlistProductCard({ product, onRemove }) {
       <div className={styles.productDetails}>
         <h2>{product.name}</h2>
         <p>${product.price.toFixed(2)}</p>
-        <p>{product.category}</p>
+        <p className={styles.interestText}>
+          {product.categoryMatch ? "Matches Interests" : "Outside Interests"}
+          {" · "}
+          {product.category}
+        </p>
 
-        <Badge
-          status={product.withinBudget ? "good" : "bad"}
-          label={product.withinBudget ? "Within Budget" : "Out of Budget"}
-        />
+        <div className={styles.productBadges}>
+          <Badge
+            status={product.withinBudget ? "good" : "bad"}
+            label={product.withinBudget ? "Within Budget" : "Outside Budget"}
+            detail={`$${Math.abs(product.budgetLeft).toFixed(2)} ${
+              product.withinBudget ? "left" : "over"
+            }`}
+          />
+
+          <Badge
+            status={daysOnList < 7 ? "bad" : "good"}
+            label={daysOnList < 7 ? "Recently Added" : "Considered Purchase"}
+            detail={timeDetail}
+          />
+        </div>
 
         <button
           className={styles.removeButton}
@@ -72,7 +100,6 @@ export default function Wishlist() {
   const [filter, setFilter] = useState("All");
   const [view, setView] = useState("swipe");
   const [keptTotal, setKeptTotal] = useState(0);
-
 
   // get user's wishlist from the backend
   useEffect(() => {
@@ -119,8 +146,16 @@ export default function Wishlist() {
   const filteredProducts = [];
   for (const item of products) {
     // filters use just this item, badges use budget left if kept on top of items already kept
-    const filterAffordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: 0 });
-    const affordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: keptTotal });
+    const filterAffordability = analyzeAffordability(
+      item,
+      { budget, limits, interests },
+      { monthlySpent: 0 },
+    );
+    const affordability = analyzeAffordability(
+      item,
+      { budget, limits, interests },
+      { monthlySpent: keptTotal },
+    );
 
     const product = {
       id: item._id,
@@ -136,7 +171,10 @@ export default function Wishlist() {
 
     if (filter === "All") {
       filteredProducts.push(product);
-    } else if (filter === "Within my Budget" && filterAffordability.withinBudget) {
+    } else if (
+      filter === "Within my Budget" &&
+      filterAffordability.withinBudget
+    ) {
       filteredProducts.push(product);
     } else if (filter === "Needs a Look") {
       if (

@@ -3,13 +3,13 @@
 and "03_css_26" lecture slides */
 :root {
   /* Base */
-  --color-navbar: #575C75;
-  --color-navbar-active: #C5CFFF;
+  --color-navbar: #575c75;
+  --color-navbar-active: #c5cfff;
   --color-dark: #303633;
-  --color-white: #FFFFFF;
-  --color-off-white: #FBFBFB;
-  --color-purple: #9C7A97;
-  --color-mint: #8BE8CB;
+  --color-white: #ffffff;
+  --color-off-white: #fbfbfb;
+  --color-purple: #9c7a97;
+  --color-mint: #8be8cb;
 
   /* Card */
   --color-card-bg: rgba(156, 122, 151, 0.15);
@@ -17,15 +17,18 @@ and "03_css_26" lecture slides */
 
   /* Status badges */
   --color-badge-good-bg: rgba(139, 232, 203, 0.3);
-  --color-badge-good-border: #7EA2AA;
+  --color-badge-good-border: #7ea2aa;
   --color-badge-bad-bg: rgba(87, 92, 117, 0.3);
-  --color-badge-bad-border: #575C75;
+  --color-badge-bad-border: #575c75;
+
+  /* Remove button */
+  --color-remove: #c94f4f;
 
   /* Text */
   --color-heading: #000000;
-  --color-hint: #575C75;
+  --color-hint: #575c75;
 
-  --body-font: 'Inter', sans-serif;
+  --body-font: "Inter", sans-serif;
 }
 
 /* adapted from lecture slide's body rule, using the variables above */

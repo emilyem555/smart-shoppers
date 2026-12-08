@@ -5,6 +5,7 @@ import { analyzeAffordability } from "./affordability";
 import FilterChips from "./components/FilterChips";
 import Badge from "./components/Badge";
 import Card from "./components/Card";
+import checkCircle from "./assets/check-circle.svg";
 
 // Match API categories to backend Categories
 const categoryMap = {
@@ -59,22 +60,57 @@ function ProductCard({
               onAddToWishlist(product);
             }}
           >
-            {isAdded ? "✓ Added to Wishlist" : "Add to Wishlist"}
+            {isAdded ? (
+              <>
+                <img src={checkCircle} alt="" />
+                Added to Wishlist
+              </>
+            ) : (
+              "Add to Wishlist"
+            )}
           </button>
-          <span
-            className={
-              affordability.withinBudget ? "within-budget" : "out-of-budget"
+          <Badge
+            status={affordability.withinBudget ? "good" : "bad"}
+            label={
+              affordability.withinBudget ? "Within Budget" : "Outside Budget"
             }
-          >
-            {affordability.withinBudget ? "Within Budget" : "Out of Budget"}
-          </span>
+          />
         </div>
       </div>
     </Card>
   );
 }
 
-function ProductModal({ product, onClose, affordability }) {
+function ProductModal({ product, onClose, affordability, savedItem }) {
+  // Time on wishlist badge (adapted from SwipeCard)
+  let timeBadge = null;
+
+  if (savedItem) {
+    const seconds = parseInt(savedItem._id.substring(0, 8), 16);
+    const createdAt = new Date(seconds * 1000);
+    const diffMs = new Date() - createdAt;
+    const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    let timeDetail = "Added " + daysOnList + " days ago";
+
+    if (daysOnList < 1) {
+      timeDetail = "Added today";
+    } else if (daysOnList === 1) {
+      timeDetail = "Added 1 day ago";
+    }
+
+    let timeStatus = "good";
+    let timeLabel = "Considered Purchase";
+
+    if (daysOnList < 7) {
+      timeStatus = "bad";
+      timeLabel = "Recently Added";
+    }
+
+    timeBadge = (
+      <Badge status={timeStatus} label={timeLabel} detail={timeDetail} />
+    );
+  }
   return (
     <div className="explore-modal-overlay">
       <div className="explore-modal">
@@ -93,13 +129,12 @@ function ProductModal({ product, onClose, affordability }) {
           <Badge
             status={affordability.withinBudget ? "good" : "bad"}
             label={
-              affordability.withinBudget ? "Within Budget" : "Out of Budget"
+              affordability.withinBudget ? "Within Budget" : "Outside Budget"
             }
             detail={`$${Math.abs(affordability.budgetLeft).toFixed(2)} ${
               affordability.withinBudget ? "remaining" : "over budget"
             }`}
           />
-
           <Badge
             status={affordability.categoryMatch ? "good" : "bad"}
             label={
@@ -109,6 +144,7 @@ function ProductModal({ product, onClose, affordability }) {
             }
             detail={categoryMap[product.category] || product.category}
           />
+          {timeBadge}
         </div>
       </div>
     </div>
@@ -353,6 +389,9 @@ function Explore() {
           product={selectedProduct}
           onClose={() => setSelectedProduct(null)}
           affordability={getAffordability(selectedProduct)}
+          savedItem={wishlist.find(
+            (item) => item.productId === selectedProduct.id,
+          )}
         />
       )}
     </div>

@@ -161,36 +161,27 @@
   width: auto;
   height: auto;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
+.explore-product-actions button img {
+  width: 14px;
+  height: 14px;
+}
 .explore-product-actions button:hover {
   background-color: var(--primary-hover);
-}
-
-/* Within Budget */
-.explore-product-actions span {
-  background-color: color-mix(in srgb, var(--success) 15%, white);
-  color: var(--success);
-  border-radius: var(--radius);
-  border: 1px solid var(--success);
-  padding: 5px 10px;
 }
 
 /* Already Added to Wishlist */
 .explore-product-actions button:disabled,
 .explore-product-actions button:disabled:hover {
-  background-color: color-mix(in srgb, var(--success) 15%, white);
-  color: var(--success);
-  border: 1px solid var(--success);
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
   cursor: default;
   opacity: 1;
-}
-
-/* Product Card Out of Budget Flag */
-.explore-product-actions .out-of-budget {
-  background-color: color-mix(in srgb, var(--error) 15%, white);
-  color: var(--error);
-  border: 1px solid var(--error);
 }
 
 /* Product Modal */
@@ -266,9 +257,9 @@
   top: 90px;
   left: 50%;
   transform: translateX(-50%);
-  background-color: color-mix(in srgb, var(--success) 15%, white);
-  color: var(--success);
-  border: 1px solid var(--success);
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
   padding: 14px 24px;
   border-radius: var(--radius);
   z-index: 2000;
