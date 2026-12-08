@@ -5,7 +5,7 @@
   padding:1vh;
 }
 .auth-box h2 {
-  color:#303633;
+  color:var(--color-dark);
   font-weight: bold;
   font-size: xx-large;
 }
@@ -14,8 +14,8 @@
   display:flex;
   flex-direction: column;
   align-items: center;
-  background-color: #9c7a9744;
-  color:#303633;
+  background-color: #c9b9c8;
+  color:var(--color-dark);
   border-radius: 2%;
 }
 
@@ -51,7 +51,7 @@
   
   height: auto;
   border-radius: 16px;
-  box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.2);
+  /* box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.2); */
 
   padding: 30px 32px;
   margin: 2vh 0;
@@ -151,7 +151,7 @@
   row-gap: 24px;
   border-radius: 16px;
   outline:#7b6177;
-  box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.12);
+  /* box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.12); */
 }
 
 #info-section {
@@ -194,7 +194,7 @@
   height: auto;
   row-gap: 24px;
   border-radius: 16px;
-  box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.2);
+  /* box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.2); */
 }
 
 #user-pass-section {
@@ -233,7 +233,7 @@
 }
 .auth-box input, .auth-box select {
   background-color: white;
-  color:#303633;
+  color:var(--color-dark);
   border: none;
   border-radius: 5px;
   padding:0.75vh;
@@ -251,7 +251,7 @@
 }
 
 button:disabled, button:disabled:hover, #sign-up-btn:disabled, #sign-in-btn:disabled {
-  color: #303633;
+  color: var(--color-dark);
   background-color: #dad9d9;
   cursor: not-allowed;
 }
@@ -262,7 +262,7 @@ a:hover, button:hover, select:hover, option:hover {
 
 .link, .switch-pgs {
   font-size: 12px;
-  color:#303633;
+  color:var(--color-dark);
 }
 
 .link {
