@@ -1,0 +1,4170 @@
+ok couple to things to implement / add here 1. make this button have the icon default badge thing here not that ceck makeimport { useState, useEffect } from "react";
+import "./Explore.css";
+import { useBudget } from "./BudgetContext";
+import { analyzeAffordability } from "./affordability";
+import FilterChips from "./components/FilterChips";
+import Badge from "./components/Badge";
+import Card from "./components/Card";
+
+// Match API categories to backend Categories
+const categoryMap = {
+  "mens-shirts": "Clothing",
+  "womens-dresses": "Clothing",
+  "womens-tops": "Clothing",
+  smartphones: "Electronics",
+  laptops: "Electronics",
+  tablets: "Electronics",
+  "mobile-accessories": "Electronics",
+  furniture: "Home",
+  "home-decoration": "Home",
+  "kitchen-accessories": "Home",
+  groceries: "Food & Drink",
+  "sports-accessories": "Sports",
+  beauty: "Beauty",
+  fragrances: "Beauty",
+  "skin-care": "Beauty",
+  "mens-shoes": "Shoes",
+  "womens-shoes": "Shoes",
+  "mens-watches": "Accessories",
+  "womens-watches": "Accessories",
+  "womens-bags": "Accessories",
+  "womens-jewellery": "Accessories",
+  sunglasses: "Accessories",
+};
+
+function ProductCard({
+  product,
+  onClick,
+  onAddToWishlist,
+  isAdded,
+  affordability,
+}) {
+  return (
+    <Card className="explore-product-card" onClick={onClick}>
+      <img
+        className="explore-product-image"
+        src={product.thumbnail}
+        alt={product.title}
+      />
+
+      <div className="explore-product-details">
+        <h2>{product.title}</h2>
+        <p>Cost: {product.price}</p>
+
+        <div className="explore-product-actions">
+          <button
+            disabled={isAdded}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAddToWishlist(product);
+            }}
+          >
+            {isAdded ? "✓ Added to Wishlist" : "Add to Wishlist"}
+          </button>
+          <span
+            className={
+              affordability.withinBudget ? "within-budget" : "out-of-budget"
+            }
+          >
+            {affordability.withinBudget ? "Within Budget" : "Out of Budget"}
+          </span>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function ProductModal({ product, onClose, affordability }) {
+  return (
+    <div className="explore-modal-overlay">
+      <div className="explore-modal">
+        <button onClick={onClose}>×</button>
+
+        <img src={product.thumbnail} alt={product.title} />
+
+        <div className="explore-modal-header">
+          <h2>{product.title}</h2>
+          <p>${product.price}</p>
+        </div>
+
+        <p>{product.description}</p>
+
+        <div className="explore-modal-stats">
+          <Badge
+            status={affordability.withinBudget ? "good" : "bad"}
+            label={
+              affordability.withinBudget ? "Within Budget" : "Out of Budget"
+            }
+            detail={`$${Math.abs(affordability.budgetLeft).toFixed(2)} ${
+              affordability.withinBudget ? "remaining" : "over budget"
+            }`}
+          />
+
+          <Badge
+            status={affordability.categoryMatch ? "good" : "bad"}
+            label={
+              affordability.categoryMatch
+                ? "Matches Interests"
+                : "Outside Interests"
+            }
+            detail={categoryMap[product.category] || product.category}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Explore() {
+  // Get User Data
+  const { budget, limits, interests, username, accessToken } = useBudget();
+
+  // Product info
+  const [products, setProducts] = useState([]);
+
+  // Search product
+  const [search, setSearch] = useState("");
+
+  // Open detailed view of product
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Filter search results
+  const [activeFilter, setActiveFilter] = useState(null);
+
+  // Fetch data from API
+  useEffect(() => {
+    fetch("http://localhost:3000/api/products")
+      .then((response) => response.json())
+      .then((data) => {
+        // Get product data from API
+        setProducts(data.products);
+      })
+      .catch((error) => console.error(error));
+  }, []);
+
+  // Wishlist
+  const [wishlist, setWishlist] = useState([]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+
+    fetch("http://localhost:3000/api/wishlist", {
+      headers: {
+        Authorization: Bearer ${accessToken},
+      },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch wishlist");
+        }
+        return res.json();
+      })
+      .then((result) => setWishlist(result.data))
+      .catch((error) => console.error(error));
+  }, [accessToken]);
+
+  // Calculate planned spending
+  const wishlistTotal = wishlist.reduce((total, item) => total + item.price, 0);
+
+  // Calculate remaining budget
+  const remainingBudget = budget - wishlistTotal;
+
+  // Calculate budget percent
+  const budgetPercentage = budget > 0 ? (wishlistTotal / budget) * 100 : 0;
+
+  // Check Within Budget
+  function getAffordability(product) {
+    const savedItem = wishlist.find((item) => item.productId === product.id);
+
+    return analyzeAffordability(
+      {
+        ...product,
+        category: categoryMap[product.category] || product.category,
+      },
+      { budget, limits, interests },
+      {
+        monthlySpent: wishlistTotal - (savedItem ? savedItem.price : 0),
+      },
+    );
+  }
+
+  // Filter products
+  let filteredProducts = products.filter((product) =>
+    product.title.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  // Filter products: Price
+  if (activeFilter == "By Price") {
+    filteredProducts.sort((a, b) => a.price - b.price);
+  }
+
+  // Filter products: My Purchase Interests
+  if (
+    activeFilter === "My Purchase Interests" ||
+    (activeFilter === null && search.trim() === "")
+  ) {
+    filteredProducts = filteredProducts.filter((product) =>
+      interests.includes(categoryMap[product.category]),
+    );
+  }
+
+  // Filter products: Within Dudget Only
+  if (activeFilter === "Within Budget") {
+    filteredProducts = filteredProducts.filter(
+      (product) => getAffordability(product).withinBudget,
+    );
+  }
+
+  // Toast notification
+  const [notification, setNotification] = useState("");
+
+  useEffect(() => {
+    if (!notification) return;
+
+    const timer = setTimeout(() => {
+      setNotification("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [notification]);
+
+  // Add to Wishlist
+  async function handleAddToWishlist(product) {
+    try {
+      const res = await fetch("http://localhost:3000/api/wishlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: Bearer ${accessToken},
+        },
+        body: JSON.stringify({
+          productId: product.id,
+          name: product.title,
+          price: product.price,
+          image: product.thumbnail,
+          category: categoryMap[product.category] || product.category,
+        }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.message);
+      }
+
+      setWishlist((prev) => [...prev, result.data]);
+
+      setNotification("Item added to wishlist!");
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  return (
+    <div className="page-container explore">
+      {notification && (
+        <div className="explore-notification" role="status">
+          {notification}
+        </div>
+      )}
+      <div className="explore-header">
+        <div className="explore-header-left">
+          <h1>Hi {username}!</h1>
+          <p>We found products you may like based on your preferences</p>
+        </div>
+        <div className="explore-header-right">
+          <div className="explore-budget-section">
+            <h3>Monthly Budget</h3>
+
+            <div className="budget-amount">
+              ${wishlistTotal.toFixed(2)} / ${budget}
+            </div>
+
+            <div className="budget-progress">
+              <div
+                className="budget-progress-fill"
+                style={{
+                  width: ${Math.min(budgetPercentage, 100)}%,
+                  backgroundColor:
+                    remainingBudget < 0 ? "var(--error)" : "var(--success)",
+                }}
+              />
+            </div>
+
+            <div className="budget-progress-label">
+              <span>
+                ${Math.abs(remainingBudget).toFixed(2)}
+                {remainingBudget < 0 ? " over budget" : " remaining"}
+              </span>
+            </div>
+          </div>
+
+          <div className="explore-stat">
+            <p>Wishlist</p>
+            <h2>{wishlist.length}</h2>
+            <p>Items</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="explore-searchbar">
+        <input
+          type="search"
+          id="explore-search"
+          placeholder="Search for products..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+          }}
+        />
+      </div>
+      <div className="explore-filters">
+        <h2>Filter Recommendations</h2>
+
+        <FilterChips
+          options={[
+            "My Purchase Interests",
+            "By Price",
+            "Within Budget",
+            "All",
+          ]}
+          selected={
+            activeFilter ||
+            (search.trim() === "" ? "My Purchase Interests" : "All")
+          }
+          onSelect={setActiveFilter}
+        />
+      </div>
+
+      <div className="explore-product-gallery">
+        {filteredProducts.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            onClick={() => setSelectedProduct(product)}
+            onAddToWishlist={handleAddToWishlist}
+            isAdded={wishlist.some((item) => item.productId === product.id)}
+            affordability={getAffordability(product)}
+          />
+        ))}
+      </div>
+      {selectedProduct && (
+        <ProductModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+          affordability={getAffordability(selectedProduct)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default Explore;
+You can keep the existing button and just replace the text checkmark with the same check-circle.svg icon used in your shared Badge component.
+
+1. Import the icon in Explore.jsx
+Copy the check-circle.svg import from Badge.jsx, adjusting the relative path for Explore.jsx.
+
+For example, if it's in your assets folder:
+
+import checkCircle from "./assets/check-circle.svg";
+
+2. Inside ProductCard
+Replace:
+
+{isAdded ? "✓ Added to Wishlist" : "Add to Wishlist"}
+
+With:
+
+{isAdded ? (
+  <>
+    <img src={checkCircle} alt="" />
+    Added to Wishlist
+  </>
+) : (
+  "Add to Wishlist"
+)}
+
+3. In Explore.css
+Add:
+
+.explore-product-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explore-product-actions button img {
+  width: 14px;
+  height: 14px;
+}
+
+Add the first three properties to your existing button CSS rule rather than creating a duplicate.
+
+This keeps your current button styling, disabled behavior, and functionality. You're only changing the icon. The exact import path depends on where your teammate stored the SVG.
+
+User attachment
+wishlist has this recently added can we add that to the model of explore page too?
+
+From here: // useEffect adapted from 10_routing_and_state "EFFECT HOOK: useEffect" slide
+// keydown listener adapted from 05_javascript "EVENT HANDLERS" slide (addEventListener)
+// keydown event/event.key from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event
+// and https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key
+// useEffect cleanup from react.dev: https://react.dev/reference/react/useEffect
+// aria-pressed/aria-live from MDN: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed
+// and https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live
+// event.repeat/preventDefault from w3c and mdn: https://w3c.github.io/uievents/#dom-keyboardevent-repeat
+// and https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault
+// useEffect modeled off of BudgetContext and claude assistance
+// fetch with headers/method and response.ok check from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
+// claude assistance for code structure/high level ideas
+
+import { useState, useEffect } from "react";
+import PageHeader from "../components/PageHeader";
+import FilterChips from "../components/FilterChips";
+import SwipeCard from "../components/SwipeCard";
+import Button from "../components/Button";
+import styles from "./Wishlist.module.css";
+import { useBudget } from "../BudgetContext";
+import { analyzeAffordability } from "../affordability";
+import Card from "../components/Card";
+import Badge from "../components/Badge";
+
+// // fake data until the wishlist API is connected, REMOVE LATER
+// const SAMPLE_PRODUCTS = [
+//   { id: '1', name: 'Denim Jacket', price: 160, category: 'Clothing', image: '', withinBudget: true, budgetLeft: 15, categoryMatch: true, timesBoughtRecently: 2 },
+//   { id: '2', name: 'Running Shoes', price: 95, category: 'Shoes', image: '', withinBudget: true, budgetLeft: 80, categoryMatch: true, timesBoughtRecently: 0 },
+//   { id: '3', name: 'Desk Lamp', price: 240, category: 'Home', image: '', withinBudget: false, budgetLeft: -65, categoryMatch: false, timesBoughtRecently: 0 },
+// ];
+
+const API_URL = "http://localhost:3000/api/wishlist";
+
+const FILTER_OPTIONS = ["All", "Needs a Look", "Within my Budget"];
+
+function WishlistProductCard({ product, onRemove }) {
+  return (
+    <Card className={styles.productCard}>
+      <img
+        className={styles.productImage}
+        src={product.image}
+        alt={product.name}
+      />
+
+      <div className={styles.productDetails}>
+        <h2>{product.name}</h2>
+        <p>${product.price.toFixed(2)}</p>
+        <p>{product.category}</p>
+
+        <Badge
+          status={product.withinBudget ? "good" : "bad"}
+          label={product.withinBudget ? "Within Budget" : "Out of Budget"}
+        />
+
+        <button
+          className={styles.removeButton}
+          onClick={() => onRemove(product.id)}
+        >
+          Remove
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+export default function Wishlist() {
+  const { accessToken, budget, limits, interests } = useBudget(); //from budgetcontext
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [currIndex, setCurrIndex] = useState(0);
+  const [filter, setFilter] = useState("All");
+  const [view, setView] = useState("swipe");
+  const [keptTotal, setKeptTotal] = useState(0);
+
+
+  // get user's wishlist from the backend
+  useEffect(() => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+
+    let ignore = false;
+    setLoading(true);
+    setError("");
+
+    async function fetchWishlist() {
+      try {
+        const res = await fetch(API_URL, {
+          headers: {
+            Authorization: Bearer ${accessToken},
+          },
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          throw new Error(result.message);
+        }
+        if (!ignore) {
+          setProducts(result.data);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message);
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchWishlist();
+
+    return () => {
+      ignore = true;
+    };
+  }, [accessToken]);
+
+  // products matching selected filter
+  const filteredProducts = [];
+  for (const item of products) {
+    // filters use just this item, badges use budget left if kept on top of items already kept
+    const filterAffordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: 0 });
+    const affordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: keptTotal });
+
+    const product = {
+      id: item._id,
+      name: item.name,
+      price: item.price,
+      image: item.image,
+      category: item.category,
+      withinBudget: affordability.withinBudget,
+      budgetLeft: affordability.budgetLeft,
+      categoryMatch: affordability.categoryMatch,
+      timesBoughtRecently: affordability.timesBoughtRecently,
+    };
+
+    if (filter === "All") {
+      filteredProducts.push(product);
+    } else if (filter === "Within my Budget" && filterAffordability.withinBudget) {
+      filteredProducts.push(product);
+    } else if (filter === "Needs a Look") {
+      if (
+        !filterAffordability.withinBudget ||
+        !product.categoryMatch ||
+        product.timesBoughtRecently > 0
+      ) {
+        filteredProducts.push(product);
+      }
+    }
+  }
+
+  const currProduct = filteredProducts[currIndex];
+
+  function handleKeep() {
+    if (!currProduct) {
+      return;
+    }
+    setKeptTotal(keptTotal + currProduct.price);
+    setCurrIndex(currIndex + 1);
+  }
+
+  async function handleRemove(productId = currProduct?.id) {
+    if (!productId) {
+      return;
+    }
+    try {
+      const res = await fetch(${API_URL}/${productId}, {
+        method: "DELETE",
+        headers: {
+          Authorization: Bearer ${accessToken},
+        },
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        throw new Error(result.message);
+      }
+      // only remove locally once backend deleted this prod
+      const updatedProducts = [];
+      for (const product of products) {
+        if (product._id !== productId) {
+          updatedProducts.push(product);
+        }
+      }
+      setProducts(updatedProducts);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function handleFilterSelect(option) {
+    setFilter(option);
+    setCurrIndex(0);
+    setKeptTotal(0);
+  }
+
+  // left/right arrow keys work the same as the buttons
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (view !== "swipe") {
+        return;
+      }
+      //one press even if held down
+      if (event.repeat) {
+        return;
+      }
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        handleKeep();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        handleRemove();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    //remove old listener before adding new one
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  });
+
+  let swipeClass = styles.selected;
+  let allClass = "";
+  if (view === "all") {
+    swipeClass = "";
+    allClass = styles.selected;
+  }
+
+  // swipe card, all done message, or View All
+  let mainArea;
+  if (!accessToken) {
+    mainArea = <p>Sign in to see your wishlist</p>;
+  } else if (loading) {
+    mainArea = <p>Loading...</p>;
+  } else if (products.length === 0) {
+    mainArea = <p>Your wishlist is empty, add items from Explore!</p>;
+  } else if (view === "all") {
+    mainArea = (
+      <div className={styles.gallery}>
+        {filteredProducts.map((product) => (
+          <WishlistProductCard
+            key={product.id}
+            product={product}
+            onRemove={handleRemove}
+          />
+        ))}
+
+        {filteredProducts.length === 0 && <p>No items match this filter.</p>}
+      </div>
+    );
+  } else if (currProduct) {
+    mainArea = (
+      <>
+        <SwipeCard
+          key={currProduct.id}
+          product={currProduct}
+          onKeep={handleKeep}
+          onRemove={() => handleRemove()}
+        />
+        <div className={styles.actions}>
+          <Button variant="outline" onClick={() => handleRemove()}>
+            ⇠ Remove
+          </Button>
+          <Button variant="primary" onClick={handleKeep}>
+            Keep ⇢
+          </Button>
+        </div>
+        <p>Swipe the card or use the ← → keys</p>
+      </>
+    );
+  } else {
+    mainArea = (
+      <p aria-live="polite">You've gone through every item in this list!</p>
+    );
+  }
+
+  return (
+    <div className={styles.wishlist}>
+      <PageHeader title="My Wishlist">
+        <div className={styles.toggle}>
+          <button
+            className={swipeClass}
+            aria-pressed={view === "swipe"}
+            onClick={() => setView("swipe")}
+          >
+            Swipe View
+          </button>
+          <button
+            className={allClass}
+            aria-pressed={view === "all"}
+            onClick={() => setView("all")}
+          >
+            View All Items
+          </button>
+        </div>
+      </PageHeader>
+
+      <h2>Filter List</h2>
+      <FilterChips
+        options={FILTER_OPTIONS}
+        selected={filter}
+        onSelect={handleFilterSelect}
+      />
+
+      <div className={styles.main}>{mainArea}</div>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+Yes, we can add the same Recently Added badge to the Explore product modal using the shared Badge component.
+
+However, the actual logic for that badge isn't in the Wishlist.jsx you sent. Wishlist passes timesBoughtRecently from analyzeAffordability, but the badge itself appears to be implemented in SwipeCard.jsx.
+
+Can you send me:
+
+SwipeCard.jsx
+
+affordability.js
+
+That way, we can reuse your teammate's existing logic rather than creating a separate calculation.
+
+We'll only need to update ProductModal and pass in the relevant wishlist information from Explore. No CSS changes should be necessary since you're already using the shared Badge component.
+
+// Component structure adapted from 10_react "COMPONENTS" slides and DevLab MP2 "React Components" slide
+// useState adapted from DevLab MP2 "React States" slide
+// dragging from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events
+// setTimeout from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout
+// let + if adapted from react.dev Conditional Rendering: https://react.dev/learn/conditional-rendering
+// Math.abs from MDN: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/abs
+// CSS Modules import from Vite docs: https://vite.dev/guide/features#css-modules
+// claude assistance for code structure/high level ideas
+
+import { useState } from 'react';
+import Card from './Card';
+import Badge from './Badge';
+import styles from './SwipeCard.module.css';
+
+// how far card has to be dragged before it counts as a swipe
+const SWIPE_THRESHOLD = 120;
+
+const FLY_OFF_TIME = 300;
+
+// product is wishlist item to show
+export default function SwipeCard(props) {
+  const { product, onKeep, onRemove } = props;
+
+  const [offsetX, setOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [isLeaving, setIsLeaving] = useState(false);
+
+  function handlePointerDown(event) {
+    if (isLeaving) {
+      return;
+    }
+    setStartX(event.clientX);
+    setIsDragging(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event) {
+    if (!isDragging) {
+      return;
+    }
+    setOffsetX(event.clientX - startX);
+  }
+
+  function handlePointerUp() {
+    setIsDragging(false);
+
+    if (offsetX > SWIPE_THRESHOLD) {
+      setIsLeaving(true);
+      setOffsetX(window.innerWidth);
+      setTimeout(() => onKeep(product), FLY_OFF_TIME);
+    } else if (offsetX < -SWIPE_THRESHOLD) {
+      setIsLeaving(true);
+      setOffsetX(-window.innerWidth);
+      setTimeout(() => onRemove(product), FLY_OFF_TIME);
+    } else {
+      setOffsetX(0);
+    }
+  }
+
+  function handlePointerCancel() {
+    setIsDragging(false);
+    setOffsetX(0);
+  }
+
+  // budget badge
+  let budgetStatus = 'good';
+  let budgetLabel = 'Within Budget';
+  let budgetDetail = '$' + product.budgetLeft + ' left';
+  if (!product.withinBudget) {
+    budgetStatus = 'bad';
+    budgetLabel = 'Outside Budget';
+    budgetDetail = '$' + Math.abs(product.budgetLeft) + ' over';
+  }
+
+  // interests badge
+  let categoryStatus = 'good';
+  let categoryLabel = 'Matches Interests';
+  if (!product.categoryMatch) {
+    categoryStatus = 'bad';
+    categoryLabel = 'Outside Interests';
+  }
+
+  // recently bought badge (hidden for now until purchases tracked)
+  let recentBadge = null;
+  if (product.timesBoughtRecently !== null) {
+    let recentStatus = 'good';
+    let recentLabel = 'Not bought recently';
+    let recentDetail = 'None in the last 30 days';
+    if (product.timesBoughtRecently > 0) {
+      recentStatus = 'bad';
+      recentLabel = 'Bought recently';
+      recentDetail = product.timesBoughtRecently + 'x in the last 30 days';
+    }
+    recentBadge = <Badge status={recentStatus} label={recentLabel} detail={recentDetail} />;
+  }
+
+
+  // time on wishlist badge, from when the item was added
+  // claude assistance for this part
+  let timeBadge = null;
+  if (product.id) {
+    // first 8 hex characters of a MongoDB id are seconds it was created
+    const seconds = parseInt(product.id.substring(0, 8), 16);
+    const createdAt = new Date(seconds * 1000);
+    const diffMs = new Date() - createdAt;
+    const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    let timeDetail = 'Added ' + daysOnList + ' days ago';
+    if (daysOnList < 1) {
+      timeDetail = 'Added today';
+    } else if (daysOnList === 1) {
+      timeDetail = 'Added 1 day ago';
+    }
+
+    let timeStatus = 'good';
+    let timeLabel = 'Considered Purchase';
+    if (daysOnList < 7) {
+      timeStatus = 'bad';
+      timeLabel = 'Recently Added';
+    }
+
+    timeBadge = <Badge status={timeStatus} label={timeLabel} detail={timeDetail} />;
+  }
+
+  let imageArea = <div className={styles.image} />;
+  if (product.image) {
+    imageArea = <img className={styles.image} src={product.image} alt={product.name} draggable="false" />;
+  }
+
+  // follow pointer exactly while dragging, animate when released
+  let cardClass = styles.swipeCard;
+  if (!isDragging) {
+    cardClass = styles.swipeCard + ' ' + styles.released;
+  }
+
+  return (
+    <div
+      className={cardClass}
+      style={{ '--offset-num': offsetX }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+    >
+      <Card>
+        <div className={styles.content}>
+          {imageArea}
+
+          <div className={styles.info}>
+            <h3 className={styles.name}>{product.name}</h3>
+            <p className={styles.price}>${product.price}</p>
+          </div>
+
+          <div className={styles.badgeRow}>
+            <Badge status={budgetStatus} label={budgetLabel} detail={budgetDetail} />
+            <Badge status={categoryStatus} label={categoryLabel} detail={product.category} />    
+            {recentBadge}
+            {timeBadge}
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+
+function toNumber(value) {
+  if ( value === null || value === undefined || value === "" || (typeof value !== "number" && typeof value !== "string") || (typeof value === "string" && value.trim() === "")
+  ) {
+    return null;
+  }
+
+  const number = Number(value);
+
+  if (!Number.isFinite(number) || number < 0) {
+    return null;
+  }
+
+  return number;
+}
+
+export function analyzeAffordability(
+  product,
+  preferences,
+  {
+    monthlySpent = null,
+    categoryPurchaseCount = null
+  } = {}
+) {
+  const price = toNumber(product.price);
+  const budget = toNumber(preferences.budget);
+  const category = product.category;
+  const spent = toNumber(monthlySpent);
+
+  let budgetLeft = null;
+  let withinBudget = null;
+
+  if (price !== null && budget !== null && spent !== null) {
+    budgetLeft = Math.round(
+      (budget - spent - price) * 100
+    ) / 100;
+
+    withinBudget = budgetLeft >= 0;
+  }
+
+  const interests = preferences.interests || [];
+
+  const categoryMatch = category
+    ? interests.includes(category)
+    : null;
+
+  const limits = preferences.limits || {};
+  const rawLimit = limits[category];
+  const limit = toNumber(rawLimit);
+  const count = toNumber(categoryPurchaseCount);
+
+  const timesBoughtRecently =
+    category && Number.isInteger(count) ? count : null;
+
+  let withinCategoryLimit = null;
+
+  if (category) {
+    if (
+      rawLimit === undefined || rawLimit === null || rawLimit === "" ) {
+      withinCategoryLimit = true;
+    } else if (
+      Number.isInteger(limit) &&
+      timesBoughtRecently !== null
+    ) {
+      withinCategoryLimit =
+        timesBoughtRecently + 1 <= limit;
+    }
+  }
+
+  return {
+    withinBudget,
+    budgetLeft,
+    categoryMatch,
+    timesBoughtRecently,
+    withinCategoryLimit
+  };
+}
+Yes. Your teammate calculates how long an item has been on the wishlist using its MongoDB _id.
+
+We can reuse the same logic in your Explore modal. You only need three changes in Explore.jsx.
+
+1. Pass the saved wishlist item to the modal
+At the bottom of Explore.jsx, add the savedItem prop:
+
+<ProductModal
+  product={selectedProduct}
+  onClose={() => setSelectedProduct(null)}
+  affordability={getAffordability(selectedProduct)}
+  savedItem={wishlist.find(
+    (item) => item.productId === selectedProduct.id
+  )}
+/>
+
+We need this because product.id from DummyJSON is different from the MongoDB wishlist _id.
+
+2. Add the logic inside ProductModal
+Update the function parameters and add your teammate's logic before the return:
+
+function ProductModal({ product, onClose, affordability, savedItem }) {
+  // Time on wishlist badge (adapted from SwipeCard)
+  let timeBadge = null;
+
+  if (savedItem) {
+    const seconds = parseInt(savedItem._id.substring(0, 8), 16);
+    const createdAt = new Date(seconds * 1000);
+    const diffMs = new Date() - createdAt;
+    const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    let timeDetail = "Added " + daysOnList + " days ago";
+
+    if (daysOnList < 1) {
+      timeDetail = "Added today";
+    } else if (daysOnList === 1) {
+      timeDetail = "Added 1 day ago";
+    }
+
+    let timeStatus = "good";
+    let timeLabel = "Considered Purchase";
+
+    if (daysOnList < 7) {
+      timeStatus = "bad";
+      timeLabel = "Recently Added";
+    }
+
+    timeBadge = (
+      <Badge
+        status={timeStatus}
+        label={timeLabel}
+        detail={timeDetail}
+      />
+    );
+  }
+
+Keep your existing return and everything below it.
+
+3. Display the badge
+Inside explore-modal-stats, right after your interests badge, add:
+
+{timeBadge}
+
+Expected behavior
+Product
+
+Badge
+
+Not on wishlist
+
+No time badge
+
+Added today
+
+Recently Added — Added today
+
+Added 1–6 days ago
+
+Recently Added — Added X days ago
+
+Added 7+ days ago
+
+Considered Purchase — Added X days ago
+
+I'm keeping your teammate's seven-day threshold and badge styling unchanged. No changes to the backend, affordability.js, or SwipeCard.jsx are needed. Your existing modal CSS should also accommodate the third badge.
+
+
+Pasted text(6).txt
+Document
+Yes, you implemented it correctly.
+
+Check-circle icon imported and added to the wishlist button.
+
+savedItem passed correctly to ProductModal.
+
+MongoDB timestamp calculation is correct.
+
+{timeBadge} is rendered inside explore-modal-stats.
+
+Unsaved products won't display the time badge.
+
+One minor change: move {timeBadge} after the interests badge if you want the same badge order as Wishlist.
+
+Nothing else needs to change in your JSX for these two improvements.
+
+Just test the modal on a saved and an unsaved product. I haven't verified your CSS changes or tested the page in the browser yet.
+
+// useEffect adapted from 10_routing_and_state "EFFECT HOOK: useEffect" slide
+// keydown listener adapted from 05_javascript "EVENT HANDLERS" slide (addEventListener)
+// keydown event/event.key from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event
+// and https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key
+// useEffect cleanup from react.dev: https://react.dev/reference/react/useEffect
+// aria-pressed/aria-live from MDN: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed
+// and https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live
+// event.repeat/preventDefault from w3c and mdn: https://w3c.github.io/uievents/#dom-keyboardevent-repeat
+// and https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault
+// useEffect modeled off of BudgetContext and claude assistance
+// fetch with headers/method and response.ok check from MDN: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
+// claude assistance for code structure/high level ideas
+
+import { useState, useEffect } from "react";
+import PageHeader from "../components/PageHeader";
+import FilterChips from "../components/FilterChips";
+import SwipeCard from "../components/SwipeCard";
+import Button from "../components/Button";
+import styles from "./Wishlist.module.css";
+import { useBudget } from "../BudgetContext";
+import { analyzeAffordability } from "../affordability";
+import Card from "../components/Card";
+import Badge from "../components/Badge";
+
+// // fake data until the wishlist API is connected, REMOVE LATER
+// const SAMPLE_PRODUCTS = [
+//   { id: '1', name: 'Denim Jacket', price: 160, category: 'Clothing', image: '', withinBudget: true, budgetLeft: 15, categoryMatch: true, timesBoughtRecently: 2 },
+//   { id: '2', name: 'Running Shoes', price: 95, category: 'Shoes', image: '', withinBudget: true, budgetLeft: 80, categoryMatch: true, timesBoughtRecently: 0 },
+//   { id: '3', name: 'Desk Lamp', price: 240, category: 'Home', image: '', withinBudget: false, budgetLeft: -65, categoryMatch: false, timesBoughtRecently: 0 },
+// ];
+
+const API_URL = "http://localhost:3000/api/wishlist";
+
+const FILTER_OPTIONS = ["All", "Needs a Look", "Within my Budget"];
+
+function WishlistProductCard({ product, onRemove }) {
+  return (
+    <Card className={styles.productCard}>
+      <img
+        className={styles.productImage}
+        src={product.image}
+        alt={product.name}
+      />
+
+      <div className={styles.productDetails}>
+        <h2>{product.name}</h2>
+        <p>${product.price.toFixed(2)}</p>
+        <p>{product.category}</p>
+
+        <Badge
+          status={product.withinBudget ? "good" : "bad"}
+          label={product.withinBudget ? "Within Budget" : "Out of Budget"}
+        />
+
+        <button
+          className={styles.removeButton}
+          onClick={() => onRemove(product.id)}
+        >
+          Remove
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+export default function Wishlist() {
+  const { accessToken, budget, limits, interests } = useBudget(); //from budgetcontext
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [currIndex, setCurrIndex] = useState(0);
+  const [filter, setFilter] = useState("All");
+  const [view, setView] = useState("swipe");
+  const [keptTotal, setKeptTotal] = useState(0);
+
+
+  // get user's wishlist from the backend
+  useEffect(() => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+
+    let ignore = false;
+    setLoading(true);
+    setError("");
+
+    async function fetchWishlist() {
+      try {
+        const res = await fetch(API_URL, {
+          headers: {
+            Authorization: Bearer ${accessToken},
+          },
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          throw new Error(result.message);
+        }
+        if (!ignore) {
+          setProducts(result.data);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message);
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchWishlist();
+
+    return () => {
+      ignore = true;
+    };
+  }, [accessToken]);
+
+  // products matching selected filter
+  const filteredProducts = [];
+  for (const item of products) {
+    // filters use just this item, badges use budget left if kept on top of items already kept
+    const filterAffordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: 0 });
+    const affordability = analyzeAffordability(item, { budget, limits, interests }, { monthlySpent: keptTotal });
+
+    const product = {
+      id: item._id,
+      name: item.name,
+      price: item.price,
+      image: item.image,
+      category: item.category,
+      withinBudget: affordability.withinBudget,
+      budgetLeft: affordability.budgetLeft,
+      categoryMatch: affordability.categoryMatch,
+      timesBoughtRecently: affordability.timesBoughtRecently,
+    };
+
+    if (filter === "All") {
+      filteredProducts.push(product);
+    } else if (filter === "Within my Budget" && filterAffordability.withinBudget) {
+      filteredProducts.push(product);
+    } else if (filter === "Needs a Look") {
+      if (
+        !filterAffordability.withinBudget ||
+        !product.categoryMatch ||
+        product.timesBoughtRecently > 0
+      ) {
+        filteredProducts.push(product);
+      }
+    }
+  }
+
+  const currProduct = filteredProducts[currIndex];
+
+  function handleKeep() {
+    if (!currProduct) {
+      return;
+    }
+    setKeptTotal(keptTotal + currProduct.price);
+    setCurrIndex(currIndex + 1);
+  }
+
+  async function handleRemove(productId = currProduct?.id) {
+    if (!productId) {
+      return;
+    }
+    try {
+      const res = await fetch(${API_URL}/${productId}, {
+        method: "DELETE",
+        headers: {
+          Authorization: Bearer ${accessToken},
+        },
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        throw new Error(result.message);
+      }
+      // only remove locally once backend deleted this prod
+      const updatedProducts = [];
+      for (const product of products) {
+        if (product._id !== productId) {
+          updatedProducts.push(product);
+        }
+      }
+      setProducts(updatedProducts);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function handleFilterSelect(option) {
+    setFilter(option);
+    setCurrIndex(0);
+    setKeptTotal(0);
+  }
+
+  // left/right arrow keys work the same as the buttons
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (view !== "swipe") {
+        return;
+      }
+      //one press even if held down
+      if (event.repeat) {
+        return;
+      }
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        handleKeep();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        handleRemove();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    //remove old listener before adding new one
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  });
+
+  let swipeClass = styles.selected;
+  let allClass = "";
+  if (view === "all") {
+    swipeClass = "";
+    allClass = styles.selected;
+  }
+
+  // swipe card, all done message, or View All
+  let mainArea;
+  if (!accessToken) {
+    mainArea = <p>Sign in to see your wishlist</p>;
+  } else if (loading) {
+    mainArea = <p>Loading...</p>;
+  } else if (products.length === 0) {
+    mainArea = <p>Your wishlist is empty, add items from Explore!</p>;
+  } else if (view === "all") {
+    mainArea = (
+      <div className={styles.gallery}>
+        {filteredProducts.map((product) => (
+          <WishlistProductCard
+            key={product.id}
+            product={product}
+            onRemove={handleRemove}
+          />
+        ))}
+
+        {filteredProducts.length === 0 && <p>No items match this filter.</p>}
+      </div>
+    );
+  } else if (currProduct) {
+    mainArea = (
+      <>
+        <SwipeCard
+          key={currProduct.id}
+          product={currProduct}
+          onKeep={handleKeep}
+          onRemove={() => handleRemove()}
+        />
+        <div className={styles.actions}>
+          <Button variant="outline" onClick={() => handleRemove()}>
+            ⇠ Remove
+          </Button>
+          <Button variant="primary" onClick={handleKeep}>
+            Keep ⇢
+          </Button>
+        </div>
+        <p>Swipe the card or use the ← → keys</p>
+      </>
+    );
+  } else {
+    mainArea = (
+      <p aria-live="polite">You've gone through every item in this list!</p>
+    );
+  }
+
+  return (
+    <div className={styles.wishlist}>
+      <PageHeader title="My Wishlist">
+        <div className={styles.toggle}>
+          <button
+            className={swipeClass}
+            aria-pressed={view === "swipe"}
+            onClick={() => setView("swipe")}
+          >
+            Swipe View
+          </button>
+          <button
+            className={allClass}
+            aria-pressed={view === "all"}
+            onClick={() => setView("all")}
+          >
+            View All Items
+          </button>
+        </div>
+      </PageHeader>
+
+      <h2>Filter List</h2>
+      <FilterChips
+        options={FILTER_OPTIONS}
+        selected={filter}
+        onSelect={handleFilterSelect}
+      />
+
+      <div className={styles.main}>{mainArea}</div>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
+
+now each card in view all should also ahve that abd then matches too
+Yes. Each View All card should have the same three badges:
+
+Within Budget / Out of Budget
+
+Matches Interests / Outside Interests
+
+Recently Added / Considered Purchase
+
+You only need to edit WishlistProductCard in Wishlist.jsx.
+
+1. Add the time badge logic
+Inside WishlistProductCard, before the return, add:
+
+// Time on wishlist (adapted from SwipeCard)
+const seconds = parseInt(product.id.substring(0, 8), 16);
+const createdAt = new Date(seconds * 1000);
+const diffMs = new Date() - createdAt;
+const daysOnList = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+let timeDetail = "Added " + daysOnList + " days ago";
+
+if (daysOnList < 1) {
+  timeDetail = "Added today";
+} else if (daysOnList === 1) {
+  timeDetail = "Added 1 day ago";
+}
+
+Here we use product.id instead of savedItem._id because Wishlist already maps the MongoDB _id to product.id.
+
+2. Update the badges
+Replace your existing single Badge with:
+
+<div className={styles.productBadges}>
+  <Badge
+    status={product.withinBudget ? "good" : "bad"}
+    label={product.withinBudget ? "Within Budget" : "Out of Budget"}
+  />
+
+  <Badge
+    status={product.categoryMatch ? "good" : "bad"}
+    label={
+      product.categoryMatch ? "Matches Interests" : "Outside Interests"
+    }
+    detail={product.category}
+  />
+
+  <Badge
+    status={daysOnList < 7 ? "bad" : "good"}
+    label={daysOnList < 7 ? "Recently Added" : "Considered Purchase"}
+    detail={timeDetail}
+  />
+</div>
+
+3. Add CSS
+In Wishlist.module.css:
+
+.productBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+This allows the badges to wrap instead of overflowing the card.
+
+That's it. You already have categoryMatch and the MongoDB ID available in each product, so no additional API calls or state are needed.
+
+I'm keeping your teammate's seven-day threshold and existing budget calculation unchanged. The cards may become taller with three badges, so check the gallery layout afterward.
+
+User attachment
+this looke swieerd
+Yeah, the vertically stacked badges make the cards unnecessarily tall, and there's too much empty space on the right.
+
+I'd arrange two badges side by side, with Recently Added underneath. Also, remove the standalone category text since it's already displayed in the interests badge.
+
+1. Update .productBadges in Wishlist.module.css
+.productBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+The width: 100% is important because your .productDetails uses align-items: flex-start.
+
+2. Remove this line from WishlistProductCard
+<p>{product.category}</p>
+
+Target layout
+Chicken poultry proteins isolated on transparent background #8217
+Chicken Meat
+$9.99
+ Within Budget
+
+ Matches Interests
+
+Food & Drink
+ Recently Added
+
+Added 1 day ago
+Remove
+
+Try those two changes first. If the badges still stack vertically, we'll adjust the available card width without touching the shared Badge component.
+
+User attachment
+its still verical!/* css slides referenced */
+/* overflow-x: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-x */
+/* child combinator: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Child_combinator */
+
+.wishlist {
+  max-width: 1088px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+}
+
+.wishlist h2 {
+  margin-top: 48px;
+  margin-bottom: 12px;
+  font-size: 24px;
+  color: var(--color-heading);
+}
+
+.toggle {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--color-purple);
+  border-radius: 24px;
+  background-color: var(--color-white);
+}
+
+.toggle button {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 15px;
+  font-family: inherit;
+  font-size: 20px;
+  color: var(--color-dark);
+  background-color: transparent;
+  cursor: pointer;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+}
+
+.toggle .selected {
+  font-weight: bold;
+  color: var(--color-off-white);
+  background-color: var(--color-dark);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 30px;
+  overflow-x: hidden;
+}
+
+/* only direct p's, not the ones in the card */
+.main > p {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 20px;
+  color: var(--color-hint);
+}
+
+.actions {
+  display: flex;
+  gap: 17px;
+  margin-top: 38px;
+}
+
+/* View All Items */
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+.productCard {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+.productImage {
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.productDetails {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.productDetails h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.productDetails p {
+  margin: 0;
+}
+
+.removeButton {
+  background: var(--bg);
+  color: var(--error);
+  border: 1px solid var(--error);
+  border-radius: var(--radius);
+  padding: 5px 15px;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.removeButton:hover {
+  background: var(--error);
+  color: white;
+}
+
+.productBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Responsive View All */
+
+@media (max-width: 900px) {
+  .gallery {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .productCard {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .productImage {
+    width: 60%;
+  }
+
+  .productDetails {
+    width: 100%;
+  }
+
+  .toggle button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+}
+The issue is that the image takes up 30% of the card, leaving insufficient horizontal space for two badges side by side.
+
+Your .productBadges CSS is correct. Change these two things:
+
+1. Reduce the image width
+In .productImage, change:
+
+width: 30%;
+
+to:
+
+width: 25%;
+
+2. Reduce the card spacing
+Update .productCard:
+
+.productCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+3. Allow the badges to shrink slightly
+Add this below .productBadges:
+
+.productBadges > div {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+This overrides the badge sizing only inside Wishlist View All, without affecting your teammates' pages.
+
+The badges should now fit two per row at desktop widths and wrap naturally on smaller screens. I haven't tested the exact widths in your browser, so check the result before making further changes.
+
+User attachment
+it sitll lookes wierd
+The problem now is the uneven layout: two badges on top, one below, and the Remove button on its own row.
+
+I'd put Recently Added and Remove on the same row, and add the remaining budget amount to the first badge so all three badges have consistent heights.
+
+1. Move the Remove button
+Move your existing Remove button inside productBadges, right after the Recently Added badge.
+
+2. Update the badge layout
+Replace .productBadges and remove the previous .productBadges > div rule.
+
+.productBadges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.productBadges > div {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+3. Add the budget detail
+Inside your budget Badge, add:
+
+detail={`$${Math.abs(product.budgetLeft).toFixed(2)} ${
+  product.withinBudget ? "left" : "over"
+}`}
+
+Intended layout
+Chicken Meat
+$9.99
+ Within Budget
+
+$93.85 left
+ Matches Interests
+
+Food & Drink
+ Recently Added
+
+Added 1 day ago
+Remove
+
+This should make the cards more compact and balanced without changing the shared Badge component. Check for text wrapping on smaller screens afterward.
+
+no lets do this match intrest take dont make that a badge just subtext and then budget and recely added in 1 row
+Yes, that's a cleaner layout. Keep only the budget and time badges, and display the interest match as subtext below the price.
+
+1. Below the price, add:
+<p className={styles.interestText}>
+  {product.categoryMatch ? "Matches Interests" : "Outside Interests"}
+  {" · "}{product.category}
+</p>
+
+2. Remove the interests Badge entirely
+Keep only the budget and Recently Added badges inside productBadges. Keep the Remove button outside that div.
+
+3. Update CSS
+.interestText {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.productBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.productBadges > div {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+Expected layout
+Whole Natu Kodi Chicken (1 each) Delivery or Pickup Near Me - Instacart
+Chicken Meat
+$9.99
+
+Matches Interests · Food & Drink
+ Within Budget
+
+$93.85 left
+ Recently Added
+
+Added 1 day ago
+Remove
+
+Much more compact. This only affects View All, and the badges can still wrap on smaller screens.
+
+insread of saying 2 lines for recetly added can we just do added 1 day ago
+Yes. Replace your time badge with:
+
+<Badge
+  status={daysOnList < 7 ? "bad" : "good"}
+  label={timeDetail}
+/>
+
+It will now just display:
+
+Added today
+
+Added 1 day ago
+
+Added 5 days ago
+
+The color still changes from gray to green after seven days. You're only simplifying the text, not changing the logic.
+
+No CSS changes needed.
+
+hey @Sai, just looked over your pr, looks great! just had a few ui fixes though you can make (kinda long, but should be easy fixes, I just went in detail to make it easier):  
+
+on the Explore product cards (not the popup, that one's good), could you swap the "Within Budget" span for the Badge shared ui component, and use check-circle.svg for the ✓ in "Added to Wishlist" for consistency? right now they're a styled span and a text checkmark so they look different from the popup and wishlist badges
+badge labels are a bit different between pages (Outside Budget vs Out of Budget, Category vs Matches Interests), can we stick to Outside Budget and Matches Interests / Outside Interests? (I'll change category to matches interests in the wishlist)
+could you switch the green/red (--success/--error) to the badge colors in colors.css? good states use --color-badge-good-bg / --color-badge-good-border, out of budget uses --color-badge-bad-bg / --color-badge-bad-border, and text --color-dark (Badge.module.css .good/.bad is a good reference). the red on the View All Items Remove is fine, just add it to colors.css (like --color-remove: #C94F4F) and use that
+in View All Items, the budget badge only has the top line (Within Budget) and the second line under it is empty, could you pass the budget left as the detail like the swipe card does?
+wagt do I still have left to do?
+
+Based on the changes we've made so far, here's what you still need to do.
+
+Teammate's request
+
+Status
+
+1a. Replace Explore budget span with shared Badge
+
+Not done
+
+1b. Use check-circle.svg for Added to Wishlist
+
+Done
+
+2a. Standardize labels to "Outside Budget"
+
+Not done
+
+2b. Use Matches Interests / Outside Interests
+
+Done
+
+3a. Replace green/red styling with shared badge colors
+
+Not done
+
+3b. Add --color-remove to colors.css and use it
+
+Not done
+
+4. Add budget remaining detail to View All badge
+
+Check if you added this
+
+Additional improvements we've made:
+
+Added time-on-wishlist badge to Explore modal.
+
+Added time-on-wishlist badge to View All.
+
+Added interest matching to View All.
+
+Improved View All card layout.
+
+Remaining work, in order
+
+Replace Explore budget span with Badge.
+
+Change all your "Out of Budget" labels to "Outside Budget".
+
+Update Explore CSS to use the shared badge colors.
+
+Add --color-remove and update Remove button CSS.
+
+Confirm View All budget badge has the remaining amount.
+
+Test and push.
+Probably 10–15 minutes of work. No backend changes needed.
+
+I haven't seen your latest CSS or final View All JSX, so I can't confirm whether you've already completed request 4.
+
+
+Pasted text(7).txt
+Document
+/* Explore Header */
+.explore-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.explore-header-left {
+  margin: 0;
+}
+
+.explore-header-left h1 {
+  margin-bottom: 4px;
+}
+
+.explore-header-left p {
+  margin: 0;
+}
+
+.explore-header-right {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+}
+
+/* Wishlist Stat */
+.explore-stat {
+  border-left: 1px solid var(--border);
+  padding: 0 10px 0 20px;
+  text-align: center;
+}
+
+.explore-stat p,
+.explore-stat h2 {
+  margin: 0;
+}
+
+/* Monthly Budget */
+.explore-budget-section {
+  width: 220px;
+  padding: 0;
+  margin: 0;
+}
+
+.explore-budget-section h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.budget-amount {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+/* Budget Progress Bar */
+.budget-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.budget-progress {
+  width: 100%;
+  height: 8px;
+  background-color: var(--secondary);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition:
+    width 0.4s ease,
+    background-color 0.3s ease;
+}
+
+/* Explore SearchBar */
+.explore-searchbar {
+  width: 100%;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.explore-searchbar input {
+  width: 100%;
+  height: 40px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 10px;
+  padding-right: 40px;
+}
+
+/* Filter Bar */
+.explore-filters {
+  margin-top: 10px;
+}
+
+/* Product Cards */
+
+/* Product Card Layout */
+
+.explore-product-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.explore-product-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  cursor: pointer;
+}
+
+.explore-product-image {
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+
+.explore-product-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.explore-product-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Add to Wishlist */
+.explore-product-actions button {
+  background-color: var(--primary);
+  color: var(--bg);
+  border-radius: var(--radius);
+  border: none;
+  padding: 5px 10px;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explore-product-actions button img {
+  width: 14px;
+  height: 14px;
+}
+.explore-product-actions button:hover {
+  background-color: var(--primary-hover);
+}
+
+/* Within Budget */
+.explore-product-actions span {
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border-radius: var(--radius);
+  border: 1px solid var(--success);
+  padding: 5px 10px;
+}
+
+/* Already Added to Wishlist */
+.explore-product-actions button:disabled,
+.explore-product-actions button:disabled:hover {
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border: 1px solid var(--success);
+  cursor: default;
+  opacity: 1;
+}
+
+/* Product Card Out of Budget Flag */
+.explore-product-actions .out-of-budget {
+  background-color: color-mix(in srgb, var(--error) 15%, white);
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+/* Product Modal */
+.explore-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.explore-modal {
+  position: relative;
+  background-color: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  width: 100%;
+  max-width: 550px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+/* Close button */
+.explore-modal > button {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* Product image */
+.explore-modal > img {
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+
+.explore-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+.explore-modal-header h2 {
+  margin: 0;
+}
+
+.explore-modal-header p {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.explore-modal-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.explore-notification {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border: 1px solid var(--success);
+  padding: 14px 24px;
+  border-radius: var(--radius);
+  z-index: 2000;
+  box-shadow: var(--shadow);
+  animation: notificationFade 3s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes notificationFade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .explore-product-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .explore-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .explore-budget-section {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .explore-header-right {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .explore-stat {
+    padding: 0 0 0 12px;
+  }
+
+  .explore-product-card {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .explore-product-image {
+    width: 60%;
+  }
+
+  .explore-product-details {
+    width: 100%;
+  }
+
+  .explore-product-actions button {
+    white-space: normal;
+  }
+
+  .explore-modal {
+    padding: 20px;
+  }
+
+  .explore-modal > img {
+    height: 180px;
+  }
+
+  .explore-notification {
+    width: 90%;
+    text-align: center;
+  }
+}
+Looking at your current Explore.jsx and Explore.css, here are the exact changes you need. Don't rewrite the entire files.
+
+1. Explore.jsx — Replace the budget span
+Inside ProductCard, replace the entire budget <span> with:
+
+<Badge
+  status={affordability.withinBudget ? "good" : "bad"}
+  label={
+    affordability.withinBudget ? "Within Budget" : "Outside Budget"
+  }
+/>
+
+You've already imported Badge, so no new import is needed.
+
+2. Explore.jsx — Standardize labels
+Inside ProductModal, replace "Out of Budget" with "Outside Budget".
+
+Your interests labels and check-circle icon are already correct.
+
+3. Explore.css — Remove unnecessary CSS
+Delete these two entire rules because the shared Badge component now handles them:
+
+/* Within Budget */
+.explore-product-actions span {
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border-radius: var(--radius);
+  border: 1px solid var(--success);
+  padding: 5px 10px;
+}
+
+/* Product Card Out of Budget Flag */
+.explore-product-actions .out-of-budget {
+  background-color: color-mix(in srgb, var(--error) 15%, white);
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+4. Explore.css — Update Added to Wishlist colors
+Replace your disabled button rule with:
+
+/* Already Added to Wishlist */
+.explore-product-actions button:disabled,
+.explore-product-actions button:disabled:hover {
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
+  cursor: default;
+  opacity: 1;
+}
+
+5. Explore.css — Update notification colors
+Inside .explore-notification, replace only the three color properties:
+
+background-color: var(--color-badge-good-bg);
+color: var(--color-dark);
+border: 1px solid var(--color-badge-good-border);
+
+6. Explore.jsx — Update budget progress bar colors
+Inside the progress bar's inline styling, replace the backgroundColor with:
+
+backgroundColor:
+  remainingBudget < 0
+    ? "var(--color-badge-bad-border)"
+    : "var(--color-badge-good-border)",
+
+I'm using the border colors here because the badge background colors are translucent and would be less visible in a progress bar.
+
+After these changes, all your Explore feedback is addressed. We'll just need to finish the Wishlist Remove color and budget detail. No backend changes or shared Badge modifications are necessary.
+
+User attachment
+You're replacing the wrong <span>.
+
+The one in your screenshot is inside budget-progress-label. Keep that unchanged. affordability isn't defined in that part of Explore().
+
+Restore it to:
+
+<div className="budget-progress-label">
+  <span>
+    ${Math.abs(remainingBudget).toFixed(2)}
+    {remainingBudget < 0 ? " over budget" : " remaining"}
+  </span>
+</div>
+
+Instead, go to ProductCard at the top of Explore.jsx, inside:
+
+<div className="explore-product-actions">
+
+Replace the <span> immediately after the Add to Wishlist button with:
+
+<Badge
+  status={affordability.withinBudget ? "good" : "bad"}
+  label={
+    affordability.withinBudget ? "Within Budget" : "Outside Budget"
+  }
+/>
+
+That's the span your teammate was referring to.
+
+
+Pasted text(8).txt
+Document
+good?
+Yes, you replaced the correct span this time. The shared Badge and check-circle icon are implemented correctly.
+
+Two small changes are still needed in Explore.jsx:
+
+1. Line 132 — ProductModal
+Change:
+
+affordability.withinBudget ? "Within Budget" : "Out of Budget"
+
+To:
+
+affordability.withinBudget ? "Within Budget" : "Outside Budget"
+
+2. Line 325 — Budget progress bar
+Change:
+
+backgroundColor:
+  remainingBudget < 0 ? "var(--error)" : "var(--success)",
+
+To:
+
+backgroundColor:
+  remainingBudget < 0
+    ? "var(--color-badge-bad-border)"
+    : "var(--color-badge-good-border)",
+
+Explore.jsx checklist
+
+Shared budget Badge
+
+Check-circle icon
+
+Interests labels
+
+Recently Added badge
+
+Correct budget progress label
+
+Standardize modal budget label
+
+Update progress bar colors
+Everything else looks good for the requested JSX changes. I still need to see your updated CSS to confirm the styling changes.
+
+
+Pasted text(9).txt
+Document
+Yes, Explore.jsx is now good. Both remaining changes are implemented correctly.
+
+
+Shared budget Badge on product cards
+
+Check-circle icon
+
+Consistent "Outside Budget" labels
+
+Matches Interests / Outside Interests
+
+Updated budget progress bar colors
+
+Recently Added badge in modal
+What's left
+
+Remove old budget span CSS from Explore.css.
+
+Update Added to Wishlist and notification colors.
+
+Add --color-remove to colors.css.
+
+Use --color-remove in Wishlist.module.css.
+
+Verify budget detail and labels in Wishlist View All.
+No further JSX changes are needed in Explore for your teammate's feedback. I haven't verified the updated CSS or browser behavior yet.
+
+/* Explore Header */
+.explore-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.explore-header-left {
+  margin: 0;
+}
+
+.explore-header-left h1 {
+  margin-bottom: 4px;
+}
+
+.explore-header-left p {
+  margin: 0;
+}
+
+.explore-header-right {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+}
+
+/* Wishlist Stat */
+.explore-stat {
+  border-left: 1px solid var(--border);
+  padding: 0 10px 0 20px;
+  text-align: center;
+}
+
+.explore-stat p,
+.explore-stat h2 {
+  margin: 0;
+}
+
+/* Monthly Budget */
+.explore-budget-section {
+  width: 220px;
+  padding: 0;
+  margin: 0;
+}
+
+.explore-budget-section h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.budget-amount {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+/* Budget Progress Bar */
+.budget-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.budget-progress {
+  width: 100%;
+  height: 8px;
+  background-color: var(--secondary);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition:
+    width 0.4s ease,
+    background-color 0.3s ease;
+}
+
+/* Explore SearchBar */
+.explore-searchbar {
+  width: 100%;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.explore-searchbar input {
+  width: 100%;
+  height: 40px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 10px;
+  padding-right: 40px;
+}
+
+/* Filter Bar */
+.explore-filters {
+  margin-top: 10px;
+}
+
+/* Product Cards */
+
+/* Product Card Layout */
+
+.explore-product-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.explore-product-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  cursor: pointer;
+}
+
+.explore-product-image {
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+
+.explore-product-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.explore-product-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Add to Wishlist */
+.explore-product-actions button {
+  background-color: var(--primary);
+  color: var(--bg);
+  border-radius: var(--radius);
+  border: none;
+  padding: 5px 10px;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explore-product-actions button img {
+  width: 14px;
+  height: 14px;
+}
+.explore-product-actions button:hover {
+  background-color: var(--primary-hover);
+}
+
+/* Within Budget */
+.explore-product-actions span {
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border-radius: var(--radius);
+  border: 1px solid var(--success);
+  padding: 5px 10px;
+}
+
+/* Already Added to Wishlist */
+.explore-product-actions button:disabled,
+.explore-product-actions button:disabled:hover {
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border: 1px solid var(--success);
+  cursor: default;
+  opacity: 1;
+}
+
+/* Product Card Out of Budget Flag */
+.explore-product-actions .out-of-budget {
+  background-color: color-mix(in srgb, var(--error) 15%, white);
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+/* Product Modal */
+.explore-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.explore-modal {
+  position: relative;
+  background-color: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  width: 100%;
+  max-width: 550px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+/* Close button */
+.explore-modal > button {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* Product image */
+.explore-modal > img {
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+
+.explore-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+.explore-modal-header h2 {
+  margin: 0;
+}
+
+.explore-modal-header p {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.explore-modal-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.explore-notification {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border: 1px solid var(--success);
+  padding: 14px 24px;
+  border-radius: var(--radius);
+  z-index: 2000;
+  box-shadow: var(--shadow);
+  animation: notificationFade 3s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes notificationFade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .explore-product-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .explore-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .explore-budget-section {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .explore-header-right {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .explore-stat {
+    padding: 0 0 0 12px;
+  }
+
+  .explore-product-card {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .explore-product-image {
+    width: 60%;
+  }
+
+  .explore-product-details {
+    width: 100%;
+  }
+
+  .explore-product-actions button {
+    white-space: normal;
+  }
+
+  .explore-modal {
+    padding: 20px;
+  }
+
+  .explore-modal > img {
+    height: 180px;
+  }
+
+  .explore-notification {
+    width: 90%;
+    text-align: center;
+  }
+}
+Your Explore.css still needs four small changes.
+
+1. Delete this entire block
+You're now using the shared Badge component instead.
+
+/* Within Budget */
+.explore-product-actions span {
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border-radius: var(--radius);
+  border: 1px solid var(--success);
+  padding: 5px 10px;
+}
+
+2. Delete this entire block
+/* Product Card Out of Budget Flag */
+.explore-product-actions .out-of-budget {
+  background-color: color-mix(in srgb, var(--error) 15%, white);
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+3. Update the disabled button
+Replace your existing rule with:
+
+/* Already Added to Wishlist */
+.explore-product-actions button:disabled,
+.explore-product-actions button:disabled:hover {
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
+  cursor: default;
+  opacity: 1;
+}
+
+4. Update notification colors
+Inside .explore-notification, replace the three existing color properties with:
+
+background-color: var(--color-badge-good-bg);
+color: var(--color-dark);
+border: 1px solid var(--color-badge-good-border);
+
+Keep everything else unchanged.
+
+After this:
+
+
+Explore.jsx completed
+
+Explore.css — four changes above
+
+Wishlist Remove button colors
+
+Wishlist budget detail and labels
+No other changes to your Explore layout or responsive CSS are needed for this feedback. You'll just need to visually test the new colors and badges.
+
+/* Explore Header */
+.explore-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.explore-header-left {
+  margin: 0;
+}
+
+.explore-header-left h1 {
+  margin-bottom: 4px;
+}
+
+.explore-header-left p {
+  margin: 0;
+}
+
+.explore-header-right {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+}
+
+/* Wishlist Stat */
+.explore-stat {
+  border-left: 1px solid var(--border);
+  padding: 0 10px 0 20px;
+  text-align: center;
+}
+
+.explore-stat p,
+.explore-stat h2 {
+  margin: 0;
+}
+
+/* Monthly Budget */
+.explore-budget-section {
+  width: 220px;
+  padding: 0;
+  margin: 0;
+}
+
+.explore-budget-section h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.budget-amount {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+/* Budget Progress Bar */
+.budget-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.budget-progress {
+  width: 100%;
+  height: 8px;
+  background-color: var(--secondary);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition:
+    width 0.4s ease,
+    background-color 0.3s ease;
+}
+
+/* Explore SearchBar */
+.explore-searchbar {
+  width: 100%;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.explore-searchbar input {
+  width: 100%;
+  height: 40px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 10px;
+  padding-right: 40px;
+}
+
+/* Filter Bar */
+.explore-filters {
+  margin-top: 10px;
+}
+
+/* Product Cards */
+
+/* Product Card Layout */
+
+.explore-product-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.explore-product-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  cursor: pointer;
+}
+
+.explore-product-image {
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+
+.explore-product-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.explore-product-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Add to Wishlist */
+.explore-product-actions button {
+  background-color: var(--primary);
+  color: var(--bg);
+  border-radius: var(--radius);
+  border: none;
+  padding: 5px 10px;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explore-product-actions button img {
+  width: 14px;
+  height: 14px;
+}
+.explore-product-actions button:hover {
+  background-color: var(--primary-hover);
+}
+
+/* Already Added to Wishlist */
+.explore-product-actions button:disabled,
+.explore-product-actions button:disabled:hover {
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
+  cursor: default;
+  opacity: 1;
+}
+
+/* Product Modal */
+.explore-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.explore-modal {
+  position: relative;
+  background-color: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  width: 100%;
+  max-width: 550px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+/* Close button */
+.explore-modal > button {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* Product image */
+.explore-modal > img {
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+
+.explore-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+.explore-modal-header h2 {
+  margin: 0;
+}
+
+.explore-modal-header p {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.explore-modal-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.explore-notification {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: color-mix(in srgb, var(--success) 15%, white);
+  color: var(--success);
+  border: 1px solid var(--success);
+  padding: 14px 24px;
+  border-radius: var(--radius);
+  z-index: 2000;
+  box-shadow: var(--shadow);
+  animation: notificationFade 3s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes notificationFade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .explore-product-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .explore-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .explore-budget-section {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .explore-header-right {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .explore-stat {
+    padding: 0 0 0 12px;
+  }
+
+  .explore-product-card {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .explore-product-image {
+    width: 60%;
+  }
+
+  .explore-product-details {
+    width: 100%;
+  }
+
+  .explore-product-actions button {
+    white-space: normal;
+  }
+
+  .explore-modal {
+    padding: 20px;
+  }
+
+  .explore-modal > img {
+    height: 180px;
+  }
+
+  .explore-notification {
+    width: 90%;
+    text-align: center;
+  }
+}
+Almost done. You correctly removed both old budget CSS rules and updated the disabled button colors.
+
+Only one change left in Explore.css:
+
+Inside .explore-notification, replace:
+
+background-color: color-mix(in srgb, var(--success) 15%, white);
+color: var(--success);
+border: 1px solid var(--success);
+
+With:
+
+background-color: var(--color-badge-good-bg);
+color: var(--color-dark);
+border: 1px solid var(--color-badge-good-border);
+
+Updated checklist
+
+Explore.jsx
+
+Remove old budget span CSS
+
+Remove old out-of-budget CSS
+
+Update disabled button colors
+
+Update notification colors
+
+Add --color-remove to colors.css
+
+Update Remove button in Wishlist.module.css
+
+Verify Wishlist budget detail and labels
+Everything else in your Explore.css looks correct for the requested changes. No layout changes needed.
+
+wait why did you replace progress bar colors??
+I interpreted your teammate's request to replace --success and --error as applying to all budget-related colors, including the progress bar.
+
+However, they were primarily referring to the badge styling. They didn't explicitly request changing the progress bar.
+
+I'd keep your original green/red progress bar because it makes the budget status easier to distinguish.
+
+In Explore.jsx, revert it to:
+
+backgroundColor:
+  remainingBudget < 0 ? "var(--error)" : "var(--success)",
+
+Keep the other badge color changes. I extended the styling change further than necessary.
+
+/* Explore Header */
+.explore-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.explore-header-left {
+  margin: 0;
+}
+
+.explore-header-left h1 {
+  margin-bottom: 4px;
+}
+
+.explore-header-left p {
+  margin: 0;
+}
+
+.explore-header-right {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+}
+
+/* Wishlist Stat */
+.explore-stat {
+  border-left: 1px solid var(--border);
+  padding: 0 10px 0 20px;
+  text-align: center;
+}
+
+.explore-stat p,
+.explore-stat h2 {
+  margin: 0;
+}
+
+/* Monthly Budget */
+.explore-budget-section {
+  width: 220px;
+  padding: 0;
+  margin: 0;
+}
+
+.explore-budget-section h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.budget-amount {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+/* Budget Progress Bar */
+.budget-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.budget-progress {
+  width: 100%;
+  height: 8px;
+  background-color: var(--secondary);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition:
+    width 0.4s ease,
+    background-color 0.3s ease;
+}
+
+/* Explore SearchBar */
+.explore-searchbar {
+  width: 100%;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.explore-searchbar input {
+  width: 100%;
+  height: 40px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 10px;
+  padding-right: 40px;
+}
+
+/* Filter Bar */
+.explore-filters {
+  margin-top: 10px;
+}
+
+/* Product Cards */
+
+/* Product Card Layout */
+
+.explore-product-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.explore-product-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  cursor: pointer;
+}
+
+.explore-product-image {
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+
+.explore-product-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.explore-product-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Add to Wishlist */
+.explore-product-actions button {
+  background-color: var(--primary);
+  color: var(--bg);
+  border-radius: var(--radius);
+  border: none;
+  padding: 5px 10px;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explore-product-actions button img {
+  width: 14px;
+  height: 14px;
+}
+.explore-product-actions button:hover {
+  background-color: var(--primary-hover);
+}
+
+/* Already Added to Wishlist */
+.explore-product-actions button:disabled,
+.explore-product-actions button:disabled:hover {
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
+  cursor: default;
+  opacity: 1;
+}
+
+/* Product Modal */
+.explore-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.explore-modal {
+  position: relative;
+  background-color: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  width: 100%;
+  max-width: 550px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+/* Close button */
+.explore-modal > button {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* Product image */
+.explore-modal > img {
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+
+.explore-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+.explore-modal-header h2 {
+  margin: 0;
+}
+
+.explore-modal-header p {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.explore-modal-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.explore-notification {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--color-badge-good-bg);
+  color: var(--color-dark);
+  border: 1px solid var(--color-badge-good-border);
+  padding: 14px 24px;
+  border-radius: var(--radius);
+  z-index: 2000;
+  box-shadow: var(--shadow);
+  animation: notificationFade 3s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes notificationFade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .explore-product-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .explore-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .explore-budget-section {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .explore-header-right {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .explore-stat {
+    padding: 0 0 0 12px;
+  }
+
+  .explore-product-card {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .explore-product-image {
+    width: 60%;
+  }
+
+  .explore-product-details {
+    width: 100%;
+  }
+
+  .explore-product-actions button {
+    white-space: normal;
+  }
+
+  .explore-modal {
+    padding: 20px;
+  }
+
+  .explore-modal > img {
+    height: 180px;
+  }
+
+  .explore-notification {
+    width: 90%;
+    text-align: center;
+  }
+}
+Explore.css is now complete. All requested CSS changes are correct.
+
+Completed
+
+Shared Badge on Explore cards
+
+Check-circle SVG icon
+
+Consistent budget and interest labels
+
+Removed unused budget CSS
+
+Updated Added to Wishlist colors
+
+Updated notification colors
+Remaining
+
+Revert progress bar to original green/red colors in Explore.jsx, if you haven't already.
+
+Add --color-remove: #C94F4F; to colors.css.
+
+Replace var(--error) with var(--color-remove) in the Wishlist Remove button CSS.
+
+Verify Wishlist budget detail and "Outside Budget" label.
+
+Test and push.
+No further changes to Explore.css are needed. The visual appearance still needs a browser check.
+
+Next: colors.css and Wishlist.module.css.
+
+ok
+1. colors.css
+Inside your existing :root, add:
+
+--color-remove: #C94F4F;
+
+2. Wishlist.module.css
+Update these two rules:
+
+.removeButton {
+  background: var(--bg);
+  color: var(--color-remove);
+  border: 1px solid var(--color-remove);
+  border-radius: var(--radius);
+  padding: 5px 15px;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.removeButton:hover {
+  background: var(--color-remove);
+  color: white;
+}
+
+The Remove button will look exactly the same. You're just using the shared color variable as your teammate requested.
+
+3. Wishlist.jsx
+Update the budget Badge inside WishlistProductCard:
+
+<Badge
+  status={product.withinBudget ? "good" : "bad"}
+  label={product.withinBudget ? "Within Budget" : "Outside Budget"}
+  detail={`$${Math.abs(product.budgetLeft).toFixed(2)} ${
+    product.withinBudget ? "left" : "over"
+  }`}
+/>
+
+This preserves your teammate's existing budget calculation and only changes how it's displayed.
+
+After these three changes, all four requests should be addressed. Send me your updated Wishlist code to verify before pushing.
+
+/* Figma colors following theme */
+/* Used MDN documentation: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties
+and "03_css_26" lecture slides */
+:root {
+  /* Base */
+  --color-navbar: #575c75;
+  --color-navbar-active: #c5cfff;
+  --color-dark: #303633;
+  --color-white: #ffffff;
+  --color-off-white: #fbfbfb;
+  --color-purple: #9c7a97;
+  --color-mint: #8be8cb;
+
+  /* Card */
+  --color-card-bg: rgba(156, 122, 151, 0.15);
+  --color-card-border: rgba(126, 162, 170, 0.5);
+
+  /* Status badges */
+  --color-badge-good-bg: rgba(139, 232, 203, 0.3);
+  --color-badge-good-border: #7ea2aa;
+  --color-badge-bad-bg: rgba(87, 92, 117, 0.3);
+  --color-badge-bad-border: #575c75;
+
+  /* Text */
+  --color-heading: #000000;
+  --color-hint: #575c75;
+
+  --body-font: "Inter", sans-serif;
+}
+
+/* adapted from lecture slide's body rule, using the variables above */
+body {
+  margin: 0;
+  font-family: var(--body-font);
+  color: var(--color-dark);
+  background: var(--color-white);
+}
+ where do I put this
+Put it right after the status badge colors and before /* Text */:
+
+  --color-badge-bad-border: #575c75;
+
+  /* Remove button */
+  --color-remove: #c94f4f;
+
+  /* Text */
+  --color-heading: #000000;
+  --color-hint: #575c75;
+
+This keeps the colors organized and follows your teammate's existing formatting. Nothing else in colors.css needs to change.
+
+ok then for added todya can we bring bac the otehr re ently an then below is __ day
+Yes. In WishlistProductCard, replace your current time badge with:
+
+<Badge
+  status={daysOnList < 7 ? "bad" : "good"}
+  label={daysOnList < 7 ? "Recently Added" : "Considered Purchase"}
+  detail={timeDetail}
+/>
+
+It will look like this:
+
+ Recently Added
+
+Added today
+
+ Considered Purchase
+
+Added 8 days ago
+
+Keep your existing daysOnList and timeDetail calculations. No CSS changes are needed. This also matches the Swipe View badge format.
+
+
+Pasted text(10).txt
+Document
+/* css slides referenced */
+/* overflow-x: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-x */
+/* child combinator: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Child_combinator */
+
+.wishlist {
+  max-width: 1088px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+}
+
+.wishlist h2 {
+  margin-top: 48px;
+  margin-bottom: 12px;
+  font-size: 24px;
+  color: var(--color-heading);
+}
+
+.toggle {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--color-purple);
+  border-radius: 24px;
+  background-color: var(--color-white);
+}
+
+.toggle button {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 15px;
+  font-family: inherit;
+  font-size: 20px;
+  color: var(--color-dark);
+  background-color: transparent;
+  cursor: pointer;
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+}
+
+.toggle .selected {
+  font-weight: bold;
+  color: var(--color-off-white);
+  background-color: var(--color-dark);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 30px;
+  overflow-x: hidden;
+}
+
+/* only direct p's, not the ones in the card */
+.main > p {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 20px;
+  color: var(--color-hint);
+}
+
+.actions {
+  display: flex;
+  gap: 17px;
+  margin-top: 38px;
+}
+
+/* View All Items */
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+.productCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.productImage {
+  width: 25%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.productDetails {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.productDetails h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.productDetails p {
+  margin: 0;
+}
+
+.removeButton {
+  background: var(--bg);
+  color: var(--color-remove);
+  border: 1px solid var(--color-remove);
+  border-radius: var(--radius);
+  padding: 5px 15px;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.removeButton:hover {
+  background: var(--color-remove);
+  color: white;
+}
+
+.interestText {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.productBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.productBadges > div {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+/* Responsive View All */
+
+@media (max-width: 900px) {
+  .gallery {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .productCard {
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .productImage {
+    width: 60%;
+  }
+
+  .productDetails {
+    width: 100%;
+  }
+
+  .toggle button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+}
+ yeh?
+Yes. Both Wishlist.module.css and Wishlist.jsx look correct for the requested changes.
+
+Final checklist
+Explore
+
+
+Shared budget Badge
+
+Check-circle icon for Added to Wishlist
+
+Consistent budget and interest labels
+
+Updated colors
+
+Removed unused CSS
+Wishlist View All
+
+
+Remove button uses --color-remove
+
+"Outside Budget" label
+
+Budget badge displays remaining or exceeded amount
+
+Recently Added / Considered Purchase label
+
+Days on wishlist displayed underneath
+
+Existing Swipe View logic preserved
+You're done with the requested changes. Just verify the progress bar is back to your preferred colors, test both pages in the browser, and push.
+
+I reviewed the code, but haven't run the application.
+
+ok let me push
+From your project root:
+
+1. Check your branch and modified files.
+
+git branch --show-current
+git status
+
+Make sure you're on feature-explore and no .env files are being added.
+
+2. Stage and commit your changes.
+
+git add .
+git status
+
+If everything staged looks correct:
+
+git commit -m "Address PR feedback for Explore and Wishlist UI"
+
+3. Push.
+
+git push origin feature-explore
+
+Your existing pull request will automatically update. You don't need to create a new one.
+
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers % clear                                                           
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers % git status
+On branch feature-explore
+Your branch is ahead of 'origin/feature-explore' by 15 commits.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   backend/package-lock.json
+        modified:   backend/package.json
+        modified:   frontend/src/App.jsx
+        modified:   frontend/src/Explore.css
+        modified:   frontend/src/Explore.jsx
+        modified:   frontend/src/pages/Wishlist.jsx
+        modified:   frontend/src/pages/Wishlist.module.css
+        modified:   frontend/src/styles/colors.css
+
+no changes added to commit (use "git add" and/or "git commit -a")
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers %
+You're on the correct branch, and no .env files appear in your current changes.
+
+However, before doing git add ., check these three files:
+
+git diff backend/package.json backend/package-lock.json frontend/src/App.jsx
+
+The backend changes are likely from installing validator, but we should verify that. I also haven't confirmed your App.jsx changes.
+
+The other five files are expected.
+
+You can stage those now:
+
+git add frontend/src/Explore.css frontend/src/Explore.jsx frontend/src/pages/Wishlist.jsx frontend/src/pages/Wishlist.module.css frontend/src/styles/colors.css
+
+Being ahead by 15 commits is likely from pulling main into your feature branch. That's normal, but we haven't verified those commits.
+
+Send me the git diff output before committing and pushing.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   backend/package-lock.json
+        modified:   backend/package.json
+        modified:   frontend/src/App.jsx
+        modified:   frontend/src/Explore.css
+        modified:   frontend/src/Explore.jsx
+        modified:   frontend/src/pages/Wishlist.jsx
+        modified:   frontend/src/pages/Wishlist.module.css
+        modified:   frontend/src/styles/colors.css
+
+no changes added to commit (use "git add" and/or "git commit -a")
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers % clear
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers % git diff backend/package.json backend/package-lock.json frontend/src/App.jsx
+diff --git a/backend/package-lock.json b/backend/package-lock.json
+index fe90078..ae4de21 100644
+--- a/backend/package-lock.json
++++ b/backend/package-lock.json
+@@ -13,7 +13,8 @@
+         "cors": "^2.8.6",
+         "dotenv": "^18.0.10",
+         "express": "^5.3.0",
+-        "mongoose": "^9.12.2"
++        "mongoose": "^9.12.2",
++        "validator": "^13.15.35"
+       }
+     },
+     "node_modules/@mongodb-js/saslprep": {
+@@ -1116,6 +1117,15 @@
+:
+The backend changes are from installing validator, which is expected.
+
+You're currently inside Git's diff viewer (the : at the bottom).
+
+Press q to exit, then run:
+
+git --no-pager diff frontend/src/App.jsx
+
+Send me that output. We still need to verify what changed in App.jsx before staging everything.
+
+index fe90078..ae4de21 100644
+--- a/backend/package-lock.json
++++ b/backend/package-lock.json
+@@ -13,7 +13,8 @@
+         "cors": "^2.8.6",
+         "dotenv": "^18.0.10",
+         "express": "^5.3.0",
+-        "mongoose": "^9.12.2"
++        "mongoose": "^9.12.2",
++        "validator": "^13.15.35"
+       }
+     },
+     "node_modules/@mongodb-js/saslprep": {
+@@ -1116,6 +1117,15 @@
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers % clear
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers % git --no-pager diff frontend/src/App.jsx
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index cc0802d..a5000a5 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -1,11 +1,10 @@
+-
+ import { useEffect } from "react";
+ import {
+   BrowserRouter,
+   Routes,
+   Route,
+   Navigate,
+-  useNavigate
++  useNavigate,
+ } from "react-router-dom";
+ 
+ import { useBudget } from "./BudgetContext";
+@@ -21,10 +20,7 @@ import Wishlist from "./pages/Wishlist";
+ function SessionRedirect() {
+   const navigate = useNavigate();
+ 
+-  const {
+-    sessionExpired,
+-    setSessionExpired
+-  } = useBudget();
++  const { sessionExpired, setSessionExpired } = useBudget();
+ 
+   useEffect(() => {
+     if (sessionExpired) {
+@@ -43,7 +39,7 @@ function App() {
+ 
+       <main className="page-container">
+         <Routes>
+-          <Route path="/" element={<Navigate to="/explore" replace />} />
++          <Route path="/" element={<Navigate to="/signin" />} />
+ 
+           <Route path="/explore" element={<Explore />} />
+ 
+@@ -64,4 +60,4 @@ function App() {
+   );
+ }
+ 
+-export default App;
+\ No newline at end of file
++export default App;
+(base) saidorasani@Keertikas-MacBook-Pro smart-shoppers %
+There's one functional change in App.jsx:
+
+// Original
+<Route path="/" element={<Navigate to="/explore" replace />} />
+
+// Modified
+<Route path="/" element={<Navigate to="/signin" />} />
+
+This changes the default landing page from Explore to Sign In. Everything else is formatting.
+
+Unless you intentionally changed the default landing page, don't include App.jsx in your commit.
+
+The validator dependency should be included because the backend requires it.
+
+Stage your changes
+git add backend/package.json backend/package-lock.json frontend/src/Explore.css frontend/src/Explore.jsx frontend/src/pages/Wishlist.jsx frontend/src/pages/Wishlist.module.css frontend/src/styles/colors.css
+
+Commit and push
+git commit -m "Address PR feedback and add missing validator dependency"
+
+Before pushing, verify the previously mentioned 15 local commits:
+
+git log --oneline origin/feature-explore..HEAD
+
+If those are your expected commits and changes from main:
+
+git push origin feature-explore
+
+App.jsx will remain modified locally but won't be included in this new commit.
+
+but which is better/
+Sign In is better as the default landing page for Smart Shoppers because the app relies on personalized budgets, purchase interests, and wishlists.
+
+However, ideally:
+
+Logged-out users → Sign In.
+
+Logged-in users → Explore.
+
+For now, if you intentionally changed the landing page to Sign In, I'd keep it but add replace:
+
+<Route path="/" element={<Navigate to="/signin" replace />} />
+
+replace prevents the browser's back button from returning to the redirect route.
+
+Since authentication is your teammate's responsibility, confirm the landing page change with her before including App.jsx in your PR. I haven't verified how your Sign In page handles already authenticated users.
+
+ok
+For now, leave App.jsx out of your commit and push the reviewed changes. You can coordinate the landing page change with your teammate separately.
+
+ok lets commit
+Run these commands from smart-shoppers.
+
+1. Stage the seven intended files:
+
+git add backend/package.json backend/package-lock.json frontend/src/Explore.css frontend/src/Explore.jsx frontend/src/pages/Wishlist.jsx frontend/src/pages/Wishlist.module.css frontend/src/styles/colors.css
+
+2. Verify staged files:
+
+git status
+
+App.jsx should remain unstaged.
+
+3. Commit:
+
+git commit -m "Address PR feedback and add missing validator dependency"
+
+4. Check the local commits before pushing:
+
+git log --oneline origin/feature-explore..HEAD
+
+Send me that output. We'll verify the commits before pushing to your existing PR.
+
+(use "git restore --staged <file>..." to unstage)
+        modified:   backend/package-lock.json
+        modified:   backend/package.json
+        modified:   frontend/src/Explore.css
+        modified:   frontend/src/Explore.jsx
+        modified:   frontend/src/pages/Wishlist.jsx
+        modified:   frontend/src/pages/Wishlist.module.css
+        modified:   frontend/src/styles/colors.css
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
