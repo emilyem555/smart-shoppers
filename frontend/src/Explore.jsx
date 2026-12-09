@@ -1,3 +1,20 @@
+/*
+Sources and References Used:
+- DummyJSON Products API (product data):
+  https://dummyjson.com/docs/products
+- React useState (state management):
+  https://react.dev/reference/react/useState
+- React useEffect (fetching product and wishlist data):
+  https://react.dev/reference/react/useEffect
+- MongoDB ObjectId (time on wishlist calculation):
+  https://www.mongodb.com/docs/manual/reference/method/ObjectId/
+- Vite Environment Variables (deployment configuration):
+  https://vite.dev/guide/env-and-mode
+- SwipeCard.jsx (adapted time on wishlist badge logic from teammate's implementation)
+- ChatGPT (implementation guidance, debugging, and deployment assistance):
+  https://chatgpt.com/share/6b18c9e7-d990-83ea-a459-f2741b446801
+*/
+
 import { useState, useEffect } from "react";
 import "./Explore.css";
 import { useBudget } from "./BudgetContext";

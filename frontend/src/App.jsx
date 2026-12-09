@@ -1,11 +1,10 @@
-
 import { useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
-  useNavigate
+  useNavigate,
 } from "react-router-dom";
 
 import { useBudget } from "./BudgetContext";
@@ -21,10 +20,7 @@ import Wishlist from "./pages/Wishlist";
 function SessionRedirect() {
   const navigate = useNavigate();
 
-  const {
-    sessionExpired,
-    setSessionExpired
-  } = useBudget();
+  const { sessionExpired, setSessionExpired } = useBudget();
 
   useEffect(() => {
     if (sessionExpired) {
@@ -36,6 +32,7 @@ function SessionRedirect() {
   return null;
 }
 function App() {
+  const { accessToken } = useBudget();
   return (
     <BrowserRouter>
       <SessionRedirect />
@@ -43,7 +40,12 @@ function App() {
 
       <main className="page-container">
         <Routes>
-          <Route path="/" element={<Navigate to="/explore" replace />} />
+          <Route
+            path="/"
+            element={
+              <Navigate to={accessToken ? "/explore" : "/signin"} replace />
+            }
+          />
 
           <Route path="/explore" element={<Explore />} />
 
