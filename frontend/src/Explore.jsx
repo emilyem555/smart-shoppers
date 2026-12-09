@@ -11,8 +11,7 @@ Sources and References Used:
 - Vite Environment Variables (deployment configuration):
   https://vite.dev/guide/env-and-mode
 - SwipeCard.jsx (adapted time on wishlist badge logic from teammate's implementation)
-- ChatGPT (implementation guidance, debugging, and deployment assistance):
-  https://chatgpt.com/share/6b18c9e7-d990-83ea-a459-f2741b446801
+- ChatGPT (implementation guidance, debugging, and deployment assistance)
 */
 
 import { useState, useEffect } from "react";
